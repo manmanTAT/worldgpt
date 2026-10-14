@@ -124,7 +124,7 @@ def launch_blender() -> None:
             str(python), [str(python), str(Path(__file__).resolve()), "--launch", *sys.argv[1:]]
         )
     sys.path.insert(0, str(ROOT))
-    from settings import load_config
+    from settings import acquire_gpu_slot, load_config
 
     config = load_config()
     gpu = os.environ.get("CUDA_VISIBLE_DEVICES", "")
@@ -152,6 +152,11 @@ def launch_blender() -> None:
             [sys.executable, str(Path(__file__).resolve()), "--launch", *sys.argv[1:]],
             env,
         )
+    limit = int(os.environ.get("EGODEX_RENDER_JOBS_PER_GPU", config.generation["render_jobs_per_gpu"]))
+    print(f"Waiting for a render slot on GPU {gpu}", flush=True)
+    render_slot = acquire_gpu_slot("render", limit)
+    os.set_inheritable(render_slot.fileno(), True)
+    env["EGODEX_RENDER_SLOT_FD"] = str(render_slot.fileno())
     device, uuid = vulkan_index(gpu)
     print(f"GPU binding: NVIDIA {gpu} ({uuid}) -> Vulkan {device}", flush=True)
     executable = str(config.blender)
@@ -203,6 +208,8 @@ def render_scene():
     s.render.resolution_y = H
     s.render.resolution_percentage = 100
     s.render.image_settings.file_format = "PNG"
+    # Intermediate PNGs stay lossless; avoid compression work before video encoding.
+    s.render.image_settings.compression = 0
     s.render.fps = fps
     s.frame_start = 1
     s.frame_end = frame_count
