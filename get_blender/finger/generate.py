@@ -34,7 +34,7 @@ class IgnoredCheckpointMetadata:
     """Inert replacement for a Lightning callback key; never imported/executed."""
 
 
-def load_hand_model():
+def load_hand_model(device=None):
     path = ROOT / "assets/models/handseg_deeplab/checkpoint.ckpt"
     with torch.serialization.safe_globals(
         [
@@ -44,14 +44,17 @@ def load_hand_model():
             )
         ]
     ):
-        checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+        checkpoint = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
     state = {k.removeprefix("deeplab."): v for k, v in checkpoint["state_dict"].items()}
     del checkpoint
-    model = deeplabv3_resnet50(
-        weights=None, weights_backbone=None, num_classes=2, aux_loss=False
-    ).eval()
-    model.load_state_dict(state, strict=True)
-    print("All torchvision checkpoint tensors loaded strictly", flush=True)
+    with torch.device("meta"):
+        model = deeplabv3_resnet50(
+            weights=None, weights_backbone=None, num_classes=2, aux_loss=False
+        ).eval()
+    model.load_state_dict(state, strict=True, assign=True)
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    model = model.to(device)
+    print(f"All torchvision checkpoint tensors loaded strictly on {device}", flush=True)
     return model
 
 
@@ -61,13 +64,15 @@ def predict_hand(model, bgr, size=512):
     rgb = (rgb - np.array([0.485, 0.456, 0.406], np.float32)) / np.array(
         [0.229, 0.224, 0.225], np.float32
     )
-    inputs = torch.from_numpy(rgb.transpose(2, 0, 1).copy())[None]
-    with torch.inference_mode():
+    device = next(model.parameters()).device
+    inputs = torch.from_numpy(rgb.transpose(2, 0, 1).copy())[None].to(device)
+    # Keep the audit in full precision when moving its inference to the GPU.
+    with torch.inference_mode(), torch.backends.cudnn.flags(allow_tf32=False):
         logits = model(inputs)["out"]
         logits = torch.nn.functional.interpolate(
             logits, bgr.shape[:2], mode="bilinear", align_corners=False
         )
-        prob = logits.softmax(1)[0, 1].numpy()
+        prob = logits.softmax(1)[0, 1].cpu().numpy()
     return ((prob > 0.5).astype(np.uint8), prob)
 
 
@@ -1039,8 +1044,12 @@ def build_inputs(work):
     depth_model = DepthAnythingV2(encoder="vitl", features=256, out_channels=[256, 512, 1024, 1024])
     depth_model.load_state_dict(
         torch.load(
-            ROOT / "assets/models/depth_anything_v2_vitl.pth", map_location="cpu", weights_only=True
-        )
+            ROOT / "assets/models/depth_anything_v2_vitl.pth",
+            map_location="cpu",
+            weights_only=True,
+            mmap=True,
+        ),
+        assign=True,
     )
     depth_model = depth_model.cuda().eval()
     with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):
