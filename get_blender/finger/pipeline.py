@@ -243,7 +243,16 @@ def query_gpu_memory(fields, subject="gpu"):
     return [tuple((field.strip() for field in line.split(","))) for line in output.splitlines()]
 
 
-def gpu_memory_budget(gpus, active, reserve_gib, headroom_gib, gpu_rows, app_rows, process_group):
+def gpu_memory_budget(
+    gpus,
+    active,
+    reserve_gib,
+    headroom_gib,
+    gpu_rows,
+    app_rows,
+    process_group,
+    max_gpu_jobs=None,
+):
     devices = {}
     for index, uuid, free in gpu_rows:
         device = {"index": index, "uuid": uuid, "free_mib": int(free)}
@@ -267,6 +276,12 @@ def gpu_memory_budget(gpus, active, reserve_gib, headroom_gib, gpu_rows, app_row
         for group, task in groups.items():
             if devices[task["job"]["gpu"]]["uuid"] == device["uuid"]:
                 outstanding += max(0, reserve_mib - used.get((group, device["uuid"]), 0))
+        if max_gpu_jobs is not None:
+            # CPU preparation and queued jobs cannot all occupy the GPU together.
+            allocated = sum(
+                memory for (group, gpu_uuid), memory in used.items() if gpu_uuid == device["uuid"]
+            )
+            outstanding = min(outstanding, max(0, max_gpu_jobs * reserve_mib - allocated))
         result[gpu] = {
             "free_mib": device["free_mib"],
             "reserved_growth_mib": outstanding,
@@ -275,8 +290,7 @@ def gpu_memory_budget(gpus, active, reserve_gib, headroom_gib, gpu_rows, app_row
     return (result, reserve_mib / 1024)
 
 
-def gpu_memory_snapshot(gpus, active, reserve_gib, headroom_gib):
-
+def gpu_memory_snapshot(gpus, active, reserve_gib, headroom_gib, max_gpu_jobs=None):
     def group(pid):
         stat = (Path("/proc") / str(pid) / "stat").read_text()
         return int(stat.rsplit(")", 1)[1].split()[2])
@@ -289,6 +303,7 @@ def gpu_memory_snapshot(gpus, active, reserve_gib, headroom_gib):
         query_gpu_memory("index,uuid,memory.free"),
         query_gpu_memory("pid,gpu_uuid,used_memory", "compute-apps"),
         group,
+        max_gpu_jobs=max_gpu_jobs,
     )
 
 
@@ -505,8 +520,11 @@ def run_coordinator(args, lock_fd, run_id, batch):
                     latest_limits = worker_limits(load_config().generation)
                     if latest_limits != configured_limits:
                         (
-                            args.workers_per_gpu, args.max_active, args.threads,
-                            args.model_jobs_per_gpu, args.render_jobs_per_gpu,
+                            args.workers_per_gpu,
+                            args.max_active,
+                            args.threads,
+                            args.model_jobs_per_gpu,
+                            args.render_jobs_per_gpu,
                         ) = latest_limits
                         worker_slots = [
                             (gpu, lane) for lane in range(args.workers_per_gpu) for gpu in args.gpus
@@ -575,7 +593,11 @@ def run_coordinator(args, lock_fd, run_id, batch):
             if not stopping and args.gpu_memory_guard:
                 try:
                     gpu_budget, args.gpu_job_reserve_gib = gpu_memory_snapshot(
-                        args.gpus, active, args.gpu_job_reserve_gib, args.gpu_headroom_gib
+                        args.gpus,
+                        active,
+                        args.gpu_job_reserve_gib,
+                        args.gpu_headroom_gib,
+                        max_gpu_jobs=args.model_jobs_per_gpu + args.render_jobs_per_gpu,
                     )
                 except Exception as exc:
                     pause_reason = "gpu_telemetry"
