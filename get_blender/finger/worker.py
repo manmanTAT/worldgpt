@@ -439,6 +439,8 @@ def encode_source_video(folder, destination, fps, count, ffmpeg):
             str(count),
             "-c:v",
             "libx264",
+            "-threads",
+            str(max(1, int(os.environ.get("OMP_NUM_THREADS", "2")))),
             "-crf",
             "18",
             "-pix_fmt",
@@ -760,7 +762,10 @@ def run_job(job, blender, threads):
     log = None
 
     def phase(value):
-        atomic_json(progress, {**job, "stage": value, "worker_pid": os.getpid()})
+        atomic_json(
+            progress,
+            {**job, "stage": value, "worker_pid": os.getpid(), "updated": time.time()},
+        )
 
     try:
         phase("verify_previous_commit")
