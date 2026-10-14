@@ -300,6 +300,7 @@ def worker_command(args, gpu, worker_args, label, run_id):
         OPENBLAS_NUM_THREADS=str(args.threads),
         NUMEXPR_NUM_THREADS=str(args.threads),
         MKL_NUM_THREADS=str(args.threads),
+        OPENCV_FFMPEG_THREADS=str(args.threads),
         PYTHONUNBUFFERED="1",
         EGODEX_FFMPEG=args.ffmpeg,
         CUDA_VISIBLE_DEVICES=str(gpu),
@@ -440,6 +441,18 @@ def coordinator_arguments():
     return a
 
 
+def worker_limits(generation):
+    """Return validated concurrency limits from the project configuration."""
+    workers = generation["workers_per_gpu"]
+    maximum = generation["max_active"]
+    threads = generation["threads"]
+    if type(workers) is not int or workers < 1 or type(threads) is not int or threads < 1:
+        raise ValueError("Worker and thread limits must be positive integers")
+    if maximum is not None and (type(maximum) is not int or maximum < 1):
+        raise ValueError("Maximum active workers must be a positive integer")
+    return workers, maximum, threads
+
+
 def run_coordinator(args, lock_fd, run_id, batch):
     logs = args.log_dir.resolve() if args.log_dir else batch / "task_reports"
     logs.mkdir(parents=True, exist_ok=True)
@@ -471,9 +484,27 @@ def run_coordinator(args, lock_fd, run_id, batch):
     worker_slots = [(gpu, lane) for lane in range(args.workers_per_gpu) for gpu in args.gpus]
     active = {}
     last_print = 0
+    last_limit_check = 0
+    configured_limits = worker_limits(load_config().generation)
     pause_reason = None
     try:
         while True:
+            if time.monotonic() - last_limit_check >= 15:
+                last_limit_check = time.monotonic()
+                try:
+                    latest_limits = worker_limits(load_config().generation)
+                    if latest_limits != configured_limits:
+                        args.workers_per_gpu, args.max_active, args.threads = latest_limits
+                        worker_slots = [
+                            (gpu, lane) for lane in range(args.workers_per_gpu) for gpu in args.gpus
+                        ]
+                        configured_limits = latest_limits
+                        print(f"Concurrency settings updated: {latest_limits}", flush=True)
+                except (OSError, ValueError) as exc:
+                    print(
+                        f"Invalid concurrency update; keeping current limits: {exc}",
+                        flush=True,
+                    )
             for slot, task in list(active.items()):
                 gpu, lane = slot
                 process = task["process"]
@@ -885,7 +916,7 @@ def run_pipeline():
                 and (not counts.get("blocked"))
             ):
                 if time.time() - last_start >= 60 and (child is None or child.poll() is not None):
-                    child = start_generator(config, generation_args)
+                    child = start_generator(load_config(), generation_args)
                     last_start = time.time()
                     print("Generation coordinator started: " + str(child.pid), flush=True)
             stage = (
