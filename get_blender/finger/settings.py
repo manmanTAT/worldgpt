@@ -94,6 +94,8 @@ GENERATION_DEFAULTS: dict[str, Any] = {
     "gpus": "0",
     "threads": 2,
     "workers_per_gpu": 1,
+    "model_jobs_per_gpu": 4,
+    "render_jobs_per_gpu": 2,
     "max_active": None,
     "gpu_memory_guard": True,
     "gpu_job_reserve_gib": 4.0,
@@ -209,6 +211,8 @@ def load_config(path: str | Path | None = None, *, root: Path = ROOT) -> Config:
     for name in (
         "threads",
         "workers_per_gpu",
+        "model_jobs_per_gpu",
+        "render_jobs_per_gpu",
         "max_active",
         "max_attempts",
         "start",
@@ -259,6 +263,35 @@ def load_config(path: str | Path | None = None, *, root: Path = ROOT) -> Config:
         ffmpeg=paths.get("ffmpeg", "ffmpeg"),
         generation=generation,
     )
+
+
+def acquire_gpu_slot(stage: str, limit: int):
+    """Bound GPU context contention independently of download/preparation workers."""
+    import fcntl
+
+    if stage not in {"model", "render"} or type(limit) is not int or limit < 1:
+        raise ValueError("Invalid GPU stage concurrency limit")
+    gpu = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    if not gpu.isdigit():
+        raise ValueError("Expected one physical GPU for stage admission")
+    directory = ROOT / "work/server/gpu_slots"
+    directory.mkdir(parents=True, exist_ok=True)
+    while True:
+        for index in range(limit):
+            stream = (directory / f"{stage}-gpu-{gpu}-{index}.lock").open("a+")
+            try:
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                stream.close()
+                continue
+            stream.seek(0)
+            stream.truncate()
+            stream.write(json.dumps({"pid": os.getpid(), "gpu": gpu, "stage": stage,
+                                     "slot": index, "started": time.time()}))
+            stream.flush()
+            print(f"GPU {gpu}: {stage} slot {index + 1}/{limit}", flush=True)
+            return stream
+        time.sleep(1)
 
 
 # Download models and the exact upstream source files used in production.
