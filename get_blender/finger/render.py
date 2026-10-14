@@ -286,8 +286,20 @@ def serve_blender(service):
     )
     request = service / "request.json"
     idle_since = time.monotonic()
-    while time.monotonic() - idle_since < 180:
+    processed_job = False
+    while time.monotonic() - idle_since < 900:
         if not request.exists():
+            if processed_job:
+                try:
+                    pipeline = json.loads(
+                        (ROOT / "work/pipeline/status.json").read_text()
+                    )
+                    if pipeline.get("final_count", 0) >= pipeline.get(
+                        "final_count_target", 10000
+                    ):
+                        break
+                except (OSError, ValueError):
+                    pass
             time.sleep(0.2)
             continue
         job = json.loads(request.read_text())
@@ -321,7 +333,10 @@ def serve_blender(service):
         request.unlink(missing_ok=True)
         atomic_service_json(service / (token + ".result.json"), result)
         idle_since = time.monotonic()
-    print("Persistent Blender idle timeout; exiting", flush=True)
+        processed_job = True
+    print(
+        "Persistent Blender stopped after target completion or idle timeout", flush=True
+    )
 
 
 def launch_blender() -> None:
