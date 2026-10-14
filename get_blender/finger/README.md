@@ -16,7 +16,7 @@ bash run.sh
 
 手部分割权重从[作者公开地址](https://github.com/guglielmocamporese/hands-segmentation-pytorch/blob/master/scripts/download_model_checkpoint.sh)自动下载，处理 Google Drive 大文件确认并校验 SHA256。运行环境需要能访问 Google Drive；若无法访问，可通过 `HANDSEG_CHECKPOINT_URL` 指定同一权重的可访问镜像，或通过 `HANDSEG_CHECKPOINT` 使用已有文件。下载失败会明确报错，不会使用缺失或校验不符的权重继续生成。
 
-默认使用所有可见物理显卡，每卡最多 12 个任务，总并发最多 96。路径、并发和最终数量在 `config.toml` 中配置；`config.local.toml` 可覆盖本机设置并被 Git 忽略。最终数量包含 `sample` 中已有完整样本，排除的素材不计入。原生成批次完成后若数量不足，程序自动扩展生成任务，直到达到最终目标。
+默认使用所有可见物理显卡，每卡最多 12 个总任务，总任务并发最多 96。每卡默认最多 4 个模型处理进程、2 个 Blender 渲染进程，其余任务等待对应阶段的空闲位置，避免 GPU 驱动初始化拥堵；可用 `model_jobs_per_gpu`、`render_jobs_per_gpu` 调整。深度、SAM 和辅助手部分割推理使用 GPU；辅助手部分割保持完整 float32 精度。视频编解码线程数随任务配置限制，避免多进程重复创建大量线程。路径、并发和最终数量在 `config.toml` 中配置；`config.local.toml` 可覆盖本机设置并被 Git 忽略。修改 `workers_per_gpu`、`max_active`、`threads`、`model_jobs_per_gpu`、`render_jobs_per_gpu` 后，调度器每 15 秒读取一次，新任务按新设置启动，现有任务继续完成。最终数量包含 `sample` 中已有完整样本，排除的素材不计入。原生成批次完成后若数量不足，程序自动扩展生成任务，直到达到最终目标。
 
 程序按需读取 EgoDex Part 1 ZIP 中的成员，无需先下载整包。被质量筛选或无法完整裁剪的素材会跳过。生成原始数据放在 `sample_new`；通过裁剪、文件校验并入库后删除对应中间文件。中断后重新执行同一条 bash 命令可继续，达到目标后再次执行不会新增样本。
 
