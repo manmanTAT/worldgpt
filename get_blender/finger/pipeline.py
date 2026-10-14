@@ -301,6 +301,8 @@ def worker_command(args, gpu, worker_args, label, run_id):
         NUMEXPR_NUM_THREADS=str(args.threads),
         MKL_NUM_THREADS=str(args.threads),
         OPENCV_FFMPEG_THREADS=str(args.threads),
+        EGODEX_MODEL_JOBS_PER_GPU=str(args.model_jobs_per_gpu),
+        EGODEX_RENDER_JOBS_PER_GPU=str(args.render_jobs_per_gpu),
         PYTHONUNBUFFERED="1",
         EGODEX_FFMPEG=args.ffmpeg,
         CUDA_VISIBLE_DEVICES=str(gpu),
@@ -393,6 +395,8 @@ def coordinator_arguments():
         help="Concurrent independent jobs on each physical GPU",
     )
     p.add_argument("--max-active", type=int, help="Limit total simultaneous jobs across GPUs")
+    p.add_argument("--model-jobs-per-gpu", type=int, default=4)
+    p.add_argument("--render-jobs-per-gpu", type=int, default=2)
     p.add_argument(
         "--gpu-memory-guard",
         action="store_true",
@@ -424,6 +428,8 @@ def coordinator_arguments():
         p.error("Invalid or duplicate GPU list")
     if (
         a.workers_per_gpu < 1
+        or a.model_jobs_per_gpu < 1
+        or a.render_jobs_per_gpu < 1
         or a.threads < 1
         or a.max_attempts < 1
         or (a.min_free_gib < 0)
@@ -446,11 +452,15 @@ def worker_limits(generation):
     workers = generation["workers_per_gpu"]
     maximum = generation["max_active"]
     threads = generation["threads"]
+    models = generation.get("model_jobs_per_gpu", 4)
+    renders = generation.get("render_jobs_per_gpu", 2)
+    if any(type(value) is not int or value < 1 for value in (models, renders)):
+        raise ValueError("GPU stage limits must be positive integers")
     if type(workers) is not int or workers < 1 or type(threads) is not int or threads < 1:
         raise ValueError("Worker and thread limits must be positive integers")
     if maximum is not None and (type(maximum) is not int or maximum < 1):
         raise ValueError("Maximum active workers must be a positive integer")
-    return workers, maximum, threads
+    return workers, maximum, threads, models, renders
 
 
 def run_coordinator(args, lock_fd, run_id, batch):
@@ -494,7 +504,10 @@ def run_coordinator(args, lock_fd, run_id, batch):
                 try:
                     latest_limits = worker_limits(load_config().generation)
                     if latest_limits != configured_limits:
-                        args.workers_per_gpu, args.max_active, args.threads = latest_limits
+                        (
+                            args.workers_per_gpu, args.max_active, args.threads,
+                            args.model_jobs_per_gpu, args.render_jobs_per_gpu,
+                        ) = latest_limits
                         worker_slots = [
                             (gpu, lane) for lane in range(args.workers_per_gpu) for gpu in args.gpus
                         ]
