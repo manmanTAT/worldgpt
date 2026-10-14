@@ -62,7 +62,12 @@ def load_hand_model(device=None):
 
 def predict_hand(model, bgr, size=512):
     pil = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
-    rgb = np.asarray(pil.resize((size, size), Image.Resampling.BILINEAR)).astype(np.float32) / 255
+    rgb = (
+        np.asarray(pil.resize((size, size), Image.Resampling.BILINEAR)).astype(
+            np.float32
+        )
+        / 255
+    )
     rgb = (rgb - np.array([0.485, 0.456, 0.406], np.float32)) / np.array(
         [0.229, 0.224, 0.225], np.float32
     )
@@ -97,7 +102,9 @@ def measure_overreach(labels, probability):
         raise ValueError("Nonfinite secondary-model probabilities")
     support = (
         cv2.dilate(
-            (probability >= OVERREACH_THRESHOLDS["support_probability"]).astype(np.uint8),
+            (probability >= OVERREACH_THRESHOLDS["support_probability"]).astype(
+                np.uint8
+            ),
             np.ones((OVERREACH_THRESHOLDS["dilation_size"],) * 2, np.uint8),
         )
         > 0
@@ -114,7 +121,8 @@ def measure_overreach(labels, probability):
                 "mask_pixels": area,
                 "unsupported_pixels": count,
                 "unsupported_fraction": fraction,
-                "potential_overreach": area >= OVERREACH_THRESHOLDS["minimum_mask_pixels"]
+                "potential_overreach": area
+                >= OVERREACH_THRESHOLDS["minimum_mask_pixels"]
                 and count >= OVERREACH_THRESHOLDS["minimum_unsupported_pixels"]
                 and (fraction >= OVERREACH_THRESHOLDS["minimum_unsupported_fraction"]),
             }
@@ -179,7 +187,9 @@ def potential_missing_landmark_runs(observations, landmarks):
     This neither generates masks nor substitutes projected joints for RGB
     geometry. Full mask checks still run for clips that pass this preflight.
     """
-    return _potential_missing_runs(observations, ~np.isfinite(landmarks).all(axis=(2, 3)))
+    return _potential_missing_runs(
+        observations, ~np.isfinite(landmarks).all(axis=(2, 3))
+    )
 
 
 # Retain conservative RGB-supported islands already present in SAM output.
@@ -232,7 +242,11 @@ def retain_supported_components(rgb, old, removed, points):
                 area >= COMPONENT_THRESHOLDS["minimum_pixels"]
                 and color >= COMPONENT_THRESHOLDS["minimum_color_fraction"]
                 and (forward >= COMPONENT_THRESHOLDS["minimum_forward_palm_units"])
-                and (area <= main_pixels * COMPONENT_THRESHOLDS["maximum_fraction_of_main_hand"])
+                and (
+                    area
+                    <= main_pixels
+                    * COMPONENT_THRESHOLDS["maximum_fraction_of_main_hand"]
+                )
             )
             if keep:
                 kept[mask] = side
@@ -304,7 +318,9 @@ def recover_landmarks(landmarks, projected, read_frame, width=960, height=540):
     records = []
     options = mp.tasks.vision.HandLandmarkerOptions(
         base_options=mp.tasks.BaseOptions(
-            model_asset_buffer=(ROOT / "assets/models/hand_landmarker.task").read_bytes()
+            model_asset_buffer=(
+                ROOT / "assets/models/hand_landmarker.task"
+            ).read_bytes()
         ),
         num_hands=2,
         min_hand_detection_confidence=0.5,
@@ -327,33 +343,44 @@ def recover_landmarks(landmarks, projected, read_frame, width=960, height=540):
                 span = float(np.ptp(anchor, axis=0).max())
                 pad = span * 0.7 + 24
                 low = np.maximum(np.floor(predicted.min(0) - pad), 0).astype(int)
-                high = np.minimum(np.ceil(predicted.max(0) + pad), [width, height]).astype(int)
+                high = np.minimum(
+                    np.ceil(predicted.max(0) + pad), [width, height]
+                ).astype(int)
                 if np.min(high - low) < 32:
                     continue
                 rgb = read_frame(int(frame))
                 crop = cv2.resize(rgb[low[1] : high[1], low[0] : high[0]], (512, 512))
                 detection = detector.detect(
                     mp.Image(
-                        image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
+                        image_format=mp.ImageFormat.SRGB,
+                        data=cv2.cvtColor(crop, cv2.COLOR_BGR2RGB),
                     )
                 )
                 candidates = [
                     np.array(
                         [
-                            [p.x * (high[0] - low[0]) + low[0], p.y * (high[1] - low[1]) + low[1]]
+                            [
+                                p.x * (high[0] - low[0]) + low[0],
+                                p.y * (high[1] - low[1]) + low[1],
+                            ]
                             for p in hand
                         ],
                         np.float32,
                     )
                     for hand in detection.hand_landmarks
                 ]
-                candidates.sort(key=lambda p: float(np.linalg.norm(p[0] - predicted[0])))
+                candidates.sort(
+                    key=lambda p: float(np.linalg.norm(p[0] - predicted[0]))
+                )
                 for points in candidates:
                     distance = float(np.linalg.norm(points[0] - predicted[0]))
                     if distance > max(60, span * 0.75):
                         continue
                     other = result[frame, 1 - side]
-                    if np.isfinite(other).all() and np.linalg.norm(points[0] - other[0]) < 40:
+                    if (
+                        np.isfinite(other).all()
+                        and np.linalg.norm(points[0] - other[0]) < 40
+                    ):
                         continue
                     result[frame, side] = points
                     records.append(
@@ -398,9 +425,11 @@ def measure_temporal_masks(previous, current, following, frame):
             and (ac >= TEMPORAL_THRESHOLDS["minimum_neighbor_neighbor_iou"])
         )
         collapse = (
-            min(areas[0], areas[2]) >= TEMPORAL_THRESHOLDS["collapse_minimum_neighbor_pixels"]
+            min(areas[0], areas[2])
+            >= TEMPORAL_THRESHOLDS["collapse_minimum_neighbor_pixels"]
             and areas[1]
-            <= min(areas[0], areas[2]) * TEMPORAL_THRESHOLDS["collapse_maximum_current_fraction"]
+            <= min(areas[0], areas[2])
+            * TEMPORAL_THRESHOLDS["collapse_maximum_current_fraction"]
             and (
                 min(areas[0], areas[2]) / max(1, areas[0], areas[2])
                 >= TEMPORAL_THRESHOLDS["collapse_minimum_neighbor_area_ratio"]
@@ -422,7 +451,9 @@ def measure_temporal_masks(previous, current, following, frame):
     return records
 
 
-def audit_temporal_masks(labels_dir, output_dir=None, reference_dir=None, overrides=None):
+def audit_temporal_masks(
+    labels_dir, output_dir=None, reference_dir=None, overrides=None
+):
     labels_dir = Path(labels_dir)
     frame_count = label_frame_count(labels_dir)
     frames = deque(maxlen=3)
@@ -436,10 +467,14 @@ def audit_temporal_masks(labels_dir, output_dir=None, reference_dir=None, overri
         if len(frames) == 3:
             records.extend(measure_temporal_masks(*frames, frame=number - 1))
     alerts = [
-        r for r in records if r["potential_isolated_jump"] or r["potential_isolated_collapse"]
+        r
+        for r in records
+        if r["potential_isolated_jump"] or r["potential_isolated_collapse"]
     ]
     report = {
-        "status": "needs_review" if alerts else "no_isolated_mask_jump_or_collapse_alert",
+        "status": "needs_review"
+        if alerts
+        else "no_isolated_mask_jump_or_collapse_alert",
         "requires_review": bool(alerts),
         "thresholds": TEMPORAL_THRESHOLDS,
         "frames_checked": list(range(2, frame_count)),
@@ -465,9 +500,14 @@ BOUNDARY_THRESHOLDS = {
 
 def measure_boundary_masks(read_frame, frame_count=160):
     records = []
-    for endpoint, neighbors in [(1, [2, 3]), (frame_count, [frame_count - 1, frame_count - 2])]:
+    for endpoint, neighbors in [
+        (1, [2, 3]),
+        (frame_count, [frame_count - 1, frame_count - 2]),
+    ]:
         arrays = [read_frame(f) for f in [endpoint] + neighbors]
-        if any((x.shape != (540, 960) or not np.isin(x, [0, 1, 2]).all() for x in arrays)):
+        if any(
+            (x.shape != (540, 960) or not np.isin(x, [0, 1, 2]).all() for x in arrays)
+        ):
             raise ValueError("Invalid boundary audit labels")
         for side in [1, 2]:
             masks = [x == side for x in arrays]
@@ -481,14 +521,19 @@ def measure_boundary_masks(read_frame, frame_count=160):
             for mask in masks[1:]:
                 yy, xx = np.where(mask)
                 margins.append(
-                    int(min(xx.min(), yy.min(), 959 - xx.max(), 539 - yy.max())) if len(xx) else -1
+                    int(min(xx.min(), yy.min(), 959 - xx.max(), 539 - yy.max()))
+                    if len(xx)
+                    else -1
                 )
             flagged = (
                 areas[0] <= BOUNDARY_THRESHOLDS["maximum_endpoint_pixels"]
                 and min(areas[1:]) >= BOUNDARY_THRESHOLDS["minimum_neighbor_pixels"]
                 and (overlap >= BOUNDARY_THRESHOLDS["minimum_neighbor_iou"])
                 and (ratio >= BOUNDARY_THRESHOLDS["minimum_neighbor_area_ratio"])
-                and (min(margins) >= BOUNDARY_THRESHOLDS["minimum_neighbor_border_margin"])
+                and (
+                    min(margins)
+                    >= BOUNDARY_THRESHOLDS["minimum_neighbor_border_margin"]
+                )
             )
             records.append(
                 {
@@ -516,7 +561,8 @@ def measure_boundary_masks(read_frame, frame_count=160):
 
 def audit_boundary_masks(labels_dir, output_path=None):
     report = measure_boundary_masks(
-        lambda f: read_image(Path(labels_dir) / f"{f:04d}.png", 0), label_frame_count(labels_dir)
+        lambda f: read_image(Path(labels_dir) / f"{f:04d}.png", 0),
+        label_frame_count(labels_dir),
     )
     if output_path is not None:
         write_json(output_path, report)
@@ -541,7 +587,9 @@ def measure_endpoint_masks(read_frame, frame_count=160):
         (frame_count, [frame_count - 2, frame_count - 3, frame_count - 4]),
     ]:
         arrays = [read_frame(f) for f in [endpoint] + neighbors]
-        if any((a.shape != (540, 960) or not np.isin(a, [0, 1, 2]).all() for a in arrays)):
+        if any(
+            (a.shape != (540, 960) or not np.isin(a, [0, 1, 2]).all() for a in arrays)
+        ):
             raise ValueError("Invalid endpoint labels")
         for side in [1, 2]:
             masks = [a == side for a in arrays]
@@ -556,7 +604,9 @@ def measure_endpoint_masks(read_frame, frame_count=160):
             for mask in masks[1:]:
                 yy, xx = np.where(mask)
                 margins.append(
-                    int(min(xx.min(), yy.min(), 959 - xx.max(), 539 - yy.max())) if len(xx) else -1
+                    int(min(xx.min(), yy.min(), 959 - xx.max(), 539 - yy.max()))
+                    if len(xx)
+                    else -1
                 )
             area_ratio = min(areas[1:]) / max(1, max(areas[1:]))
             flag = (
@@ -565,7 +615,10 @@ def measure_endpoint_masks(read_frame, frame_count=160):
                 and (median >= ENDPOINT_THRESHOLDS["minimum_reference_median"])
                 and (min(ious) >= ENDPOINT_THRESHOLDS["minimum_neighbor_iou"])
                 and (area_ratio >= ENDPOINT_THRESHOLDS["minimum_neighbor_area_ratio"])
-                and (min(margins) >= ENDPOINT_THRESHOLDS["minimum_neighbor_border_margin"])
+                and (
+                    min(margins)
+                    >= ENDPOINT_THRESHOLDS["minimum_neighbor_border_margin"]
+                )
             )
             records.append(
                 dict(
@@ -639,7 +692,9 @@ def measure_spatial_masks(labels, points, frame):
         )
         low, high = (low - pad, high + pad)
         yy, xx = np.nonzero(labels == side)
-        outside = int(((xx < low[0]) | (xx > high[0]) | (yy < low[1]) | (yy > high[1])).sum())
+        outside = int(
+            ((xx < low[0]) | (xx > high[0]) | (yy < low[1]) | (yy > high[1])).sum()
+        )
         fraction = outside / max(1, len(xx))
         alert = (
             outside >= SPATIAL_THRESHOLDS["minimum_outside_pixels"]
@@ -680,7 +735,9 @@ def audit_spatial_masks(labels_dir, landmarks, output=None):
     for frame in range(1, len(landmarks) + 1):
         records.extend(
             measure_spatial_masks(
-                read_image(Path(labels_dir) / f"{frame:04d}.png", 0), landmarks[frame - 1], frame
+                read_image(Path(labels_dir) / f"{frame:04d}.png", 0),
+                landmarks[frame - 1],
+                frame,
             )
         )
     report = summarize_spatial_masks(records)
@@ -715,7 +772,10 @@ def strong_single_omissions(alerts):
         and a["pixels"] >= t["minimum_component_pixels"]
         and (a["pixels"] <= t["maximum_component_pixels"])
         and (a["high_confidence_pixels"] >= t["minimum_high_confidence_pixels"])
-        and (a["high_confidence_pixels"] / a["pixels"] >= t["minimum_high_confidence_fraction"])
+        and (
+            a["high_confidence_pixels"] / a["pixels"]
+            >= t["minimum_high_confidence_fraction"]
+        )
         and (a["covered_fraction"] < t["maximum_covered_fraction"])
     ]
 
@@ -735,7 +795,9 @@ def neighboring_overreach_frames(alerts, checked_frames, frame_count=160):
     ]
 
 
-def audit_coverage(work, labels_dir=None, model=None, output_dir=None, adaptive_overreach=False):
+def audit_coverage(
+    work, labels_dir=None, model=None, output_dir=None, adaptive_overreach=False
+):
     source = json.loads((work / "source_report.json").read_text(encoding="utf-8"))
     labels_dir = labels_dir or work / "labels"
     torch.set_num_threads(max(1, int(os.environ.get("OMP_NUM_THREADS", "4"))))
@@ -755,19 +817,27 @@ def audit_coverage(work, labels_dir=None, model=None, output_dir=None, adaptive_
             ok, rgb = cap.read()
             if not ok:
                 raise ValueError("Cannot decode coverage-audit source frame")
-            rgb = cv2.resize(rgb, (source["width"], source["height"]), interpolation=cv2.INTER_AREA)
+            rgb = cv2.resize(
+                rgb, (source["width"], source["height"]), interpolation=cv2.INTER_AREA
+            )
             labels = read_image(labels_dir / f"{frame:04d}.png", 0)
             if labels.shape != rgb.shape[:2] or not np.isin(labels, [0, 1, 2]).all():
                 raise ValueError("Invalid hand labels for coverage audit")
             side_pixels = [int((labels == side).sum()) for side in [1, 2]]
-            near_empty_sides = [side + 1 for side, count in enumerate(side_pixels) if count < 100]
+            near_empty_sides = [
+                side + 1 for side, count in enumerate(side_pixels) if count < 100
+            ]
             binary, prob = predict_hand(model, rgb, 512)
             overreach, _ = measure_overreach(labels, prob)
             for entry in overreach:
                 if entry["potential_overreach"]:
                     overreach_alerts.append({"frame": frame, **entry})
-            n, cc, stats, _ = cv2.connectedComponentsWithStats(binary.astype(np.uint8), 8)
-            covered = cv2.dilate((labels > 0).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+            n, cc, stats, _ = cv2.connectedComponentsWithStats(
+                binary.astype(np.uint8), 8
+            )
+            covered = (
+                cv2.dilate((labels > 0).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+            )
             components = []
             for obj in range(1, n):
                 component = cc == obj
@@ -816,7 +886,9 @@ def audit_coverage(work, labels_dir=None, model=None, output_dir=None, adaptive_
         "episode": source["episode"],
         "source_frames": source["source_frames"],
         "checked_frames": frames,
-        "status": "needs_review" if requires_review else "no_repeated_sampled_hand_mask_alert",
+        "status": "needs_review"
+        if requires_review
+        else "no_repeated_sampled_hand_mask_alert",
         "requires_review": requires_review,
         "minimum_distinct_alert_frames": 2,
         "adaptive_overreach_enabled": adaptive_overreach,
@@ -861,7 +933,9 @@ def build_inputs(work):
     landmarks = np.full((frame_count, 2, 21, 2), np.nan, np.float32)
     options = mp.tasks.vision.HandLandmarkerOptions(
         base_options=mp.tasks.BaseOptions(
-            model_asset_buffer=(ROOT / "assets/models/hand_landmarker.task").read_bytes()
+            model_asset_buffer=(
+                ROOT / "assets/models/hand_landmarker.task"
+            ).read_bytes()
         ),
         running_mode=mp.tasks.vision.RunningMode.VIDEO,
         num_hands=2,
@@ -874,12 +948,14 @@ def build_inputs(work):
             rgb = read_image(work / "reference" / f"{i + 1:04d}.png")
             found = detector.detect_for_video(
                 mp.Image(
-                    image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(rgb, cv2.COLOR_BGR2RGB)
+                    image_format=mp.ImageFormat.SRGB,
+                    data=cv2.cvtColor(rgb, cv2.COLOR_BGR2RGB),
                 ),
                 round(i * 1000 / 16),
             )
             candidates = [
-                np.array([[q.x * w, q.y * h] for q in hand]) for hand in found.hand_landmarks
+                np.array([[q.x * w, q.y * h] for q in hand])
+                for hand in found.hand_landmarks
             ]
             if candidates:
                 cost = np.array(
@@ -914,7 +990,9 @@ def build_inputs(work):
     if detected_fraction < 0.8:
         np.save(work / "rgb_landmarks_before_gap_fill.npy", landmarks)
         missing_before_fill = {
-            side: (np.flatnonzero(~np.isfinite(landmarks[:, index]).all(axis=(1, 2))) + 1).tolist()
+            side: (
+                np.flatnonzero(~np.isfinite(landmarks[:, index]).all(axis=(1, 2))) + 1
+            ).tolist()
             for index, side in enumerate(["left", "right"])
         }
         write_json(
@@ -947,7 +1025,8 @@ def build_inputs(work):
     def gray(frame):
         if frame not in gray_cache:
             gray_cache[frame] = cv2.cvtColor(
-                read_image(work / "reference" / f"{frame + 1:04d}.png"), cv2.COLOR_BGR2GRAY
+                read_image(work / "reference" / f"{frame + 1:04d}.png"),
+                cv2.COLOR_BGR2GRAY,
             )
         return gray_cache[frame]
 
@@ -997,7 +1076,9 @@ def build_inputs(work):
     )
     np.save(work / "rgb_hand_landmarks.npy", landmarks)
     landmark_missing_frames = {
-        side: (np.flatnonzero(~np.isfinite(landmarks[:, index]).all(axis=(1, 2))) + 1).tolist()
+        side: (
+            np.flatnonzero(~np.isfinite(landmarks[:, index]).all(axis=(1, 2))) + 1
+        ).tolist()
         for index, side in enumerate(["left", "right"])
     }
     missing_landmarks = potential_missing_landmark_runs(obs, landmarks)
@@ -1042,318 +1123,383 @@ def build_inputs(work):
                 "pixel_exact_reconstruction_certified": False,
             },
         )
-        raise ValueError("QUALITY_REVIEW: empty two-hand SAM seed from missing RGB localization")
-    depth_model = DepthAnythingV2(encoder="vitl", features=256, out_channels=[256, 512, 1024, 1024])
-    depth_model.load_state_dict(
-        torch.load(
-            ROOT / "assets/models/depth_anything_v2_vitl.pth",
-            map_location="cpu",
-            weights_only=True,
-            mmap=True,
-        ),
-        assign=True,
+        raise ValueError(
+            "QUALITY_REVIEW: empty two-hand SAM seed from missing RGB localization"
+        )
+    limit = int(
+        os.environ.get(
+            "EGODEX_MODEL_JOBS_PER_GPU", load_config().generation["model_jobs_per_gpu"]
+        )
     )
-    depth_model = depth_model.cuda().eval()
-    with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):
-        for frame in range(1, frame_count + 1):
-            path = work / "depth" / f"{frame:04d}.npy"
-            if not path.exists():
-                d = depth_model.infer_image(
-                    read_image(work / "reference" / f"{frame:04d}.png"), input_size=518
-                ).astype(np.float32)
-                if not np.isfinite(d).all():
-                    raise ValueError("Nonfinite depth")
-                np.save(path, d)
-            if frame % 20 == 0:
-                print(f"depth {frame}/{frame_count}", flush=True)
-    del depth_model
-    gc.collect()
-    torch.cuda.empty_cache()
-    sam = SAM2ImagePredictor(
-        build_sam2(
+    # CPU RGB preflight runs before claiming scarce CUDA inference capacity.
+    with acquire_gpu_slot("model", limit):
+        depth_model = DepthAnythingV2(
+            encoder="vitl", features=256, out_channels=[256, 512, 1024, 1024]
+        )
+        depth_model.load_state_dict(
+            torch.load(
+                ROOT / "assets/models/depth_anything_v2_vitl.pth",
+                map_location="cpu",
+                weights_only=True,
+                mmap=True,
+            ),
+            assign=True,
+        )
+        depth_model = depth_model.cuda().eval()
+        with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):
+            for frame in range(1, frame_count + 1):
+                path = work / "depth" / f"{frame:04d}.npy"
+                if not path.exists():
+                    d = depth_model.infer_image(
+                        read_image(work / "reference" / f"{frame:04d}.png"),
+                        input_size=518,
+                    ).astype(np.float32)
+                    if not np.isfinite(d).all():
+                        raise ValueError("Nonfinite depth")
+                    np.save(path, d)
+                if frame % 20 == 0:
+                    print(f"depth {frame}/{frame_count}", flush=True)
+        del depth_model
+        gc.collect()
+        torch.cuda.empty_cache()
+        sam = SAM2ImagePredictor(
+            build_sam2(
+                "configs/sam2.1/sam2.1_hiera_t.yaml",
+                str(ROOT / "assets/models/sam2.1_hiera_tiny.pt"),
+                device="cuda",
+                apply_postprocessing=False,
+            )
+        )
+        yy, xx = np.mgrid[:h, :w]
+        xy = np.stack([xx, yy], -1)
+        seeds = []
+        scores = []
+        with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
+            for frame in seed_frames:
+                rgb = read_image(work / "reference" / f"{frame + 1:04d}.png")
+                sam.set_image(cv2.cvtColor(rgb, cv2.COLOR_BGR2RGB))
+                for side in range(2):
+                    points = landmarks[frame, side]
+                    if not np.isfinite(points).all():
+                        seeds.append((frame, side + 1, np.zeros((h, w), bool)))
+                        continue
+                    wrist = points[0]
+                    palm = points[[5, 9, 13, 17]].mean(0)
+                    axis = palm - wrist
+                    box = np.r_[
+                        np.maximum(points.min(0) - 12, 0),
+                        np.minimum(points.max(0) + 12, [w - 1, h - 1]),
+                    ]
+                    prompts = np.stack(
+                        [
+                            palm,
+                            (palm + wrist) / 2,
+                            wrist - axis * 0.7,
+                            wrist - axis * 1.5,
+                        ]
+                    )
+                    masks, quality, _ = sam.predict(
+                        point_coords=prompts,
+                        point_labels=np.array([1, 1, 0, 0]),
+                        box=box,
+                        multimask_output=True,
+                    )
+                    choice = int(np.argmax(quality))
+                    mask = masks[choice].astype(bool)
+                    mask &= np.sum((xy - wrist) * axis, axis=-1) >= 0
+                    seeds.append((frame, side + 1, mask))
+                    scores.append(float(quality[choice]))
+        del sam
+        gc.collect()
+        torch.cuda.empty_cache()
+        if not scores or np.quantile(scores, 0.1) < 0.7:
+            write_json(
+                work / "quality_gate.json",
+                {
+                    "status": "needs_review",
+                    "reason": "low SAM seed confidence",
+                    "scores": scores,
+                },
+            )
+            raise ValueError("QUALITY_REVIEW: low SAM seed confidence")
+        predictor = build_sam2_video_predictor(
             "configs/sam2.1/sam2.1_hiera_t.yaml",
             str(ROOT / "assets/models/sam2.1_hiera_tiny.pt"),
             device="cuda",
             apply_postprocessing=False,
         )
-    )
-    yy, xx = np.mgrid[:h, :w]
-    xy = np.stack([xx, yy], -1)
-    seeds = []
-    scores = []
-    with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
-        for frame in seed_frames:
-            rgb = read_image(work / "reference" / f"{frame + 1:04d}.png")
-            sam.set_image(cv2.cvtColor(rgb, cv2.COLOR_BGR2RGB))
-            for side in range(2):
-                points = landmarks[frame, side]
-                if not np.isfinite(points).all():
-                    seeds.append((frame, side + 1, np.zeros((h, w), bool)))
-                    continue
-                wrist = points[0]
-                palm = points[[5, 9, 13, 17]].mean(0)
-                axis = palm - wrist
-                box = np.r_[
-                    np.maximum(points.min(0) - 12, 0),
-                    np.minimum(points.max(0) + 12, [w - 1, h - 1]),
-                ]
-                prompts = np.stack(
-                    [palm, (palm + wrist) / 2, wrist - axis * 0.7, wrist - axis * 1.5]
-                )
-                masks, quality, _ = sam.predict(
-                    point_coords=prompts,
-                    point_labels=np.array([1, 1, 0, 0]),
-                    box=box,
-                    multimask_output=True,
-                )
-                choice = int(np.argmax(quality))
-                mask = masks[choice].astype(bool)
-                mask &= np.sum((xy - wrist) * axis, axis=-1) >= 0
-                seeds.append((frame, side + 1, mask))
-                scores.append(float(quality[choice]))
-    del sam
-    gc.collect()
-    torch.cuda.empty_cache()
-    if not scores or np.quantile(scores, 0.1) < 0.7:
-        write_json(
-            work / "quality_gate.json",
-            {"status": "needs_review", "reason": "low SAM seed confidence", "scores": scores},
-        )
-        raise ValueError("QUALITY_REVIEW: low SAM seed confidence")
-    predictor = build_sam2_video_predictor(
-        "configs/sam2.1/sam2.1_hiera_t.yaml",
-        str(ROOT / "assets/models/sam2.1_hiera_tiny.pt"),
-        device="cuda",
-        apply_postprocessing=False,
-    )
-    areas = []
-    missing = []
-    detached_records = []
-    retained_records = []
-    with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
-        state = predictor.init_state(
-            str(work / "tracking_input"), offload_video_to_cpu=True, offload_state_to_cpu=True
-        )
-        for frame, side, mask in seeds:
-            predictor.add_new_mask(state, frame_idx=frame, obj_id=side, mask=mask)
-        for index, ids, logits in predictor.propagate_in_video(state):
-            score = logits[:, 0].float().cpu().numpy()
-            labels = np.where(
-                score.max(0) > 0, np.array(ids, dtype=np.uint8)[score.argmax(0)], 0
-            ).astype(np.uint8)
-            detached = np.zeros_like(labels)
-            detached_sides = []
-            for side in range(2):
-                points = landmarks[index, side]
-                if not np.isfinite(points).all():
-                    if np.count_nonzero(labels == side + 1) > 500:
-                        missing.append([int(index + 1), side + 1])
-                    continue
-                wrist = points[0]
-                palm = points[[5, 9, 13, 17]].mean(0)
-                axis = palm - wrist
-                labels[(labels == side + 1) & (np.sum((xy - wrist) * axis, axis=-1) < 0)] = 0
-                n, components, stats, _ = cv2.connectedComponentsWithStats(
-                    (labels == side + 1).astype(np.uint8), 8
-                )
-                if n > 1:
-                    largest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
-                    removed = (labels == side + 1) & (components != largest)
-                    detached[removed] = side + 1
-                    if removed.any():
-                        detached_sides.append(
-                            {
-                                "side": side + 1,
-                                "removed_pixels": int(removed.sum()),
-                                "components": [
-                                    {
-                                        "pixels": int(stats[c, cv2.CC_STAT_AREA]),
-                                        "bbox_xywh": stats[c, :4].tolist(),
-                                    }
-                                    for c in range(1, n)
-                                    if c != largest
-                                ],
-                            }
-                        )
-                    labels[removed] = 0
-            if any(
-                (
-                    c["pixels"] >= COMPONENT_THRESHOLDS["minimum_pixels"]
-                    for s in detached_sides
-                    for c in s["components"]
-                )
-            ):
-                rgb = read_image(work / "reference" / f"{index + 1:04d}.png")
-                labels, retained, component_checks = retain_supported_components(
-                    rgb, labels, detached, landmarks[index]
-                )
-                if retained.any():
-                    retained_dir = work / "retained_component_evidence"
-                    retained_dir.mkdir(exist_ok=True)
-                    retained_records.append(
-                        {
-                            "frame": int(index + 1),
-                            "retained_pixels": int((retained > 0).sum()),
-                            "components": component_checks,
-                        }
+        areas = []
+        missing = []
+        detached_records = []
+        retained_records = []
+        with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
+            state = predictor.init_state(
+                str(work / "tracking_input"),
+                offload_video_to_cpu=True,
+                offload_state_to_cpu=True,
+            )
+            for frame, side, mask in seeds:
+                predictor.add_new_mask(state, frame_idx=frame, obj_id=side, mask=mask)
+            for index, ids, logits in predictor.propagate_in_video(state):
+                score = logits[:, 0].float().cpu().numpy()
+                labels = np.where(
+                    score.max(0) > 0, np.array(ids, dtype=np.uint8)[score.argmax(0)], 0
+                ).astype(np.uint8)
+                detached = np.zeros_like(labels)
+                detached_sides = []
+                for side in range(2):
+                    points = landmarks[index, side]
+                    if not np.isfinite(points).all():
+                        if np.count_nonzero(labels == side + 1) > 500:
+                            missing.append([int(index + 1), side + 1])
+                        continue
+                    wrist = points[0]
+                    palm = points[[5, 9, 13, 17]].mean(0)
+                    axis = palm - wrist
+                    labels[
+                        (labels == side + 1)
+                        & (np.sum((xy - wrist) * axis, axis=-1) < 0)
+                    ] = 0
+                    n, components, stats, _ = cv2.connectedComponentsWithStats(
+                        (labels == side + 1).astype(np.uint8), 8
                     )
-                    detached[retained > 0] = 0
-                    detached_sides = []
-                    for identity in [1, 2]:
-                        n, components, stats, _ = cv2.connectedComponentsWithStats(
-                            (detached == identity).astype(np.uint8), 8
-                        )
-                        if n > 1:
+                    if n > 1:
+                        largest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+                        removed = (labels == side + 1) & (components != largest)
+                        detached[removed] = side + 1
+                        if removed.any():
                             detached_sides.append(
                                 {
-                                    "side": identity,
-                                    "removed_pixels": int((detached == identity).sum()),
+                                    "side": side + 1,
+                                    "removed_pixels": int(removed.sum()),
                                     "components": [
                                         {
-                                            "pixels": int(stats[c, 4]),
+                                            "pixels": int(stats[c, cv2.CC_STAT_AREA]),
                                             "bbox_xywh": stats[c, :4].tolist(),
                                         }
                                         for c in range(1, n)
+                                        if c != largest
                                     ],
                                 }
                             )
-            if detached_sides:
-                evidence_dir = work / "detached_component_evidence"
-                evidence_dir.mkdir(exist_ok=True)
-                detached_records.append({"frame": int(index + 1), "sides": detached_sides})
-            write_image(work / "labels" / f"{index + 1:04d}.png", labels)
-            areas.append([int((labels == 1).sum()), int((labels == 2).sum())])
-    evidence_dir = work / "detached_component_evidence"
-    evidence_dir.mkdir(exist_ok=True)
-    write_json(
-        evidence_dir / "report.json",
-        {
-            "frames_checked": frame_count,
-            "records": detached_records,
-            "scope": "Actual propagation components still removed after wrist clipping and conservative RGB-supported island retention. PNG values are 0/background, 1/left, 2/right. Removed evidence never overlaps final automatic labels.",
-        },
-    )
-    retained_dir = work / "retained_component_evidence"
-    retained_dir.mkdir(exist_ok=True)
-    write_json(
-        retained_dir / "report.json",
-        {
-            "frames_checked": frame_count,
-            "thresholds": COMPONENT_THRESHOLDS,
-            "records": retained_records,
-            "scope": "Existing SAM pixels preserved beyond the largest component. No new pixel inference, label reassignment or automatic acceptance; normal quality gates and visual review still apply.",
-        },
-    )
-    areas = np.asarray(areas)
-    reasons = []
-    if missing:
-        reasons.append("unresolved wrist localization")
-    if (areas.sum(1) < 500).any():
-        reasons.append("missing or too-small hands")
-    if (areas.sum(1) > w * h * 0.4).any():
-        reasons.append("implausibly large hand mask")
-    ratio = (areas[1:].sum(1) + 100) / (areas[:-1].sum(1) + 100)
-    if ((ratio > 2.5) | (ratio < 0.4)).any():
-        reasons.append("abrupt mask area change")
-    potential_missing = potential_missing_hand_runs(obs, areas)
-    if potential_missing:
-        reasons.append("annotated in-frame hand has near-empty mask; visual review required")
-    observed_presence = audit_observed_presence(areas, landmarks)
-    if observed_presence["requires_review"]:
-        reasons.append(
-            "in-frame RGB hand landmarks but empty same-side mask; visual review required"
+                        labels[removed] = 0
+                if any(
+                    (
+                        c["pixels"] >= COMPONENT_THRESHOLDS["minimum_pixels"]
+                        for s in detached_sides
+                        for c in s["components"]
+                    )
+                ):
+                    rgb = read_image(work / "reference" / f"{index + 1:04d}.png")
+                    labels, retained, component_checks = retain_supported_components(
+                        rgb, labels, detached, landmarks[index]
+                    )
+                    if retained.any():
+                        retained_dir = work / "retained_component_evidence"
+                        retained_dir.mkdir(exist_ok=True)
+                        retained_records.append(
+                            {
+                                "frame": int(index + 1),
+                                "retained_pixels": int((retained > 0).sum()),
+                                "components": component_checks,
+                            }
+                        )
+                        detached[retained > 0] = 0
+                        detached_sides = []
+                        for identity in [1, 2]:
+                            n, components, stats, _ = cv2.connectedComponentsWithStats(
+                                (detached == identity).astype(np.uint8), 8
+                            )
+                            if n > 1:
+                                detached_sides.append(
+                                    {
+                                        "side": identity,
+                                        "removed_pixels": int(
+                                            (detached == identity).sum()
+                                        ),
+                                        "components": [
+                                            {
+                                                "pixels": int(stats[c, 4]),
+                                                "bbox_xywh": stats[c, :4].tolist(),
+                                            }
+                                            for c in range(1, n)
+                                        ],
+                                    }
+                                )
+                if detached_sides:
+                    evidence_dir = work / "detached_component_evidence"
+                    evidence_dir.mkdir(exist_ok=True)
+                    detached_records.append(
+                        {"frame": int(index + 1), "sides": detached_sides}
+                    )
+                write_image(work / "labels" / f"{index + 1:04d}.png", labels)
+                areas.append([int((labels == 1).sum()), int((labels == 2).sum())])
+        evidence_dir = work / "detached_component_evidence"
+        evidence_dir.mkdir(exist_ok=True)
+        write_json(
+            evidence_dir / "report.json",
+            {
+                "frames_checked": frame_count,
+                "records": detached_records,
+                "scope": "Actual propagation components still removed after wrist clipping and conservative RGB-supported island retention. PNG values are 0/background, 1/left, 2/right. Removed evidence never overlaps final automatic labels.",
+            },
         )
-    temporal = audit_temporal_masks(
-        work / "labels", work / "temporal_mask_audit", work / "reference"
-    )
-    if temporal["requires_review"]:
-        reasons.append("isolated hand mask relocation or collapse; visual review required")
-    boundary = audit_boundary_masks(work / "labels", work / "boundary_mask_audit.json")
-    if boundary["requires_review"]:
-        reasons.append("hand mask disappears at clip boundary; visual review required")
-    partial_endpoint = audit_endpoint_masks(
-        work / "labels", work / "partial_endpoint_mask_audit.json"
-    )
-    if partial_endpoint["requires_review"]:
-        reasons.append("hand mask partially collapses at clip boundary; visual review required")
-    spatial = audit_spatial_masks(work / "labels", landmarks, work / "spatial_mask_audit.json")
-    if spatial["requires_review"]:
-        reasons.append("hand mask far from same-frame RGB landmarks; visual review required")
-    report = {
-        "status": "needs_review" if reasons else "automatic_checks_passed",
-        "reasons": reasons,
-        "detected_frame_fraction": detected_fraction,
-        "rgb_crop_recoveries": len(crop_records),
-        "seed_score_p10": float(np.quantile(scores, 0.1)),
-        "mask_areas": areas.tolist(),
-        "unresolved_wrists": missing,
-        "rgb_missing_landmark_frames": landmark_missing_frames,
-        "potential_missing_hand_runs": potential_missing,
-        "observed_hand_mask_presence": observed_presence,
-        "supported_island_retention": {
-            "thresholds": COMPONENT_THRESHOLDS,
-            "frames_with_retained_components": len(retained_records),
-            "retained_pixels_total": sum((r["retained_pixels"] for r in retained_records)),
-            "evidence": "retained_component_evidence/report.json",
-            "visual_review_required": True,
-        },
-        "empty_two_hand_seed_preflight": {
-            "checked_frames": [i + 1 for i in seed_frames],
-            "empty_two_hand_seed_frames": empty_two_hand_seeds,
-        },
-        "temporal_mask_jumps": {
-            k: temporal[k]
-            for k in ["status", "requires_review", "thresholds", "frames_checked", "alerts"]
-        },
-        "boundary_mask_audit": {
-            k: boundary[k]
-            for k in ["status", "requires_review", "thresholds", "frames_checked", "alerts"]
-        },
-        "partial_endpoint_mask_audit": {
-            k: partial_endpoint[k]
-            for k in ["status", "requires_review", "thresholds", "frames_checked", "alerts"]
-        },
-        "spatial_mask_audit": {
-            k: spatial[k] for k in ["status", "requires_review", "thresholds", "alerts"]
-        },
-        "independent_ground_truth": False,
-        "pixel_exact_reconstruction_certified": False,
-        "standard": "same depth model, camera projection, white material and frame sampling as accepted sample; RGB-derived automatic masks require visual QC",
-    }
-    write_json(work / "quality_gate.json", report)
-    if reasons:
-        raise ValueError("QUALITY_REVIEW: " + ", ".join(reasons))
-    coverage = audit_coverage(work, adaptive_overreach=True)
-    report["secondary_RGB_coverage"] = {
-        k: coverage[k]
-        for k in [
-            "status",
-            "requires_review",
-            "checked_frames",
-            "minimum_distinct_alert_frames",
-            "alerts",
-            "overreach_alerts",
-            "overreach_thresholds",
-            "adaptive_overreach_enabled",
-            "additional_neighbor_frames",
-            "strong_single_omission_alerts",
-            "strong_single_omission_thresholds",
-        ]
-    }
-    if coverage["requires_review"]:
-        report["status"] = "needs_review"
-        report["reasons"].append("secondary RGB model indicates hand omission or mask overreach")
-    write_json(work / "quality_gate.json", report)
-    if coverage["requires_review"]:
-        raise ValueError(
-            "QUALITY_REVIEW: secondary RGB model indicates hand omission or mask overreach"
+        retained_dir = work / "retained_component_evidence"
+        retained_dir.mkdir(exist_ok=True)
+        write_json(
+            retained_dir / "report.json",
+            {
+                "frames_checked": frame_count,
+                "thresholds": COMPONENT_THRESHOLDS,
+                "records": retained_records,
+                "scope": "Existing SAM pixels preserved beyond the largest component. No new pixel inference, label reassignment or automatic acceptance; normal quality gates and visual review still apply.",
+            },
         )
+        areas = np.asarray(areas)
+        reasons = []
+        if missing:
+            reasons.append("unresolved wrist localization")
+        if (areas.sum(1) < 500).any():
+            reasons.append("missing or too-small hands")
+        if (areas.sum(1) > w * h * 0.4).any():
+            reasons.append("implausibly large hand mask")
+        ratio = (areas[1:].sum(1) + 100) / (areas[:-1].sum(1) + 100)
+        if ((ratio > 2.5) | (ratio < 0.4)).any():
+            reasons.append("abrupt mask area change")
+        potential_missing = potential_missing_hand_runs(obs, areas)
+        if potential_missing:
+            reasons.append(
+                "annotated in-frame hand has near-empty mask; visual review required"
+            )
+        observed_presence = audit_observed_presence(areas, landmarks)
+        if observed_presence["requires_review"]:
+            reasons.append(
+                "in-frame RGB hand landmarks but empty same-side mask; visual review required"
+            )
+        temporal = audit_temporal_masks(
+            work / "labels", work / "temporal_mask_audit", work / "reference"
+        )
+        if temporal["requires_review"]:
+            reasons.append(
+                "isolated hand mask relocation or collapse; visual review required"
+            )
+        boundary = audit_boundary_masks(
+            work / "labels", work / "boundary_mask_audit.json"
+        )
+        if boundary["requires_review"]:
+            reasons.append(
+                "hand mask disappears at clip boundary; visual review required"
+            )
+        partial_endpoint = audit_endpoint_masks(
+            work / "labels", work / "partial_endpoint_mask_audit.json"
+        )
+        if partial_endpoint["requires_review"]:
+            reasons.append(
+                "hand mask partially collapses at clip boundary; visual review required"
+            )
+        spatial = audit_spatial_masks(
+            work / "labels", landmarks, work / "spatial_mask_audit.json"
+        )
+        if spatial["requires_review"]:
+            reasons.append(
+                "hand mask far from same-frame RGB landmarks; visual review required"
+            )
+        report = {
+            "status": "needs_review" if reasons else "automatic_checks_passed",
+            "reasons": reasons,
+            "detected_frame_fraction": detected_fraction,
+            "rgb_crop_recoveries": len(crop_records),
+            "seed_score_p10": float(np.quantile(scores, 0.1)),
+            "mask_areas": areas.tolist(),
+            "unresolved_wrists": missing,
+            "rgb_missing_landmark_frames": landmark_missing_frames,
+            "potential_missing_hand_runs": potential_missing,
+            "observed_hand_mask_presence": observed_presence,
+            "supported_island_retention": {
+                "thresholds": COMPONENT_THRESHOLDS,
+                "frames_with_retained_components": len(retained_records),
+                "retained_pixels_total": sum(
+                    (r["retained_pixels"] for r in retained_records)
+                ),
+                "evidence": "retained_component_evidence/report.json",
+                "visual_review_required": True,
+            },
+            "empty_two_hand_seed_preflight": {
+                "checked_frames": [i + 1 for i in seed_frames],
+                "empty_two_hand_seed_frames": empty_two_hand_seeds,
+            },
+            "temporal_mask_jumps": {
+                k: temporal[k]
+                for k in [
+                    "status",
+                    "requires_review",
+                    "thresholds",
+                    "frames_checked",
+                    "alerts",
+                ]
+            },
+            "boundary_mask_audit": {
+                k: boundary[k]
+                for k in [
+                    "status",
+                    "requires_review",
+                    "thresholds",
+                    "frames_checked",
+                    "alerts",
+                ]
+            },
+            "partial_endpoint_mask_audit": {
+                k: partial_endpoint[k]
+                for k in [
+                    "status",
+                    "requires_review",
+                    "thresholds",
+                    "frames_checked",
+                    "alerts",
+                ]
+            },
+            "spatial_mask_audit": {
+                k: spatial[k]
+                for k in ["status", "requires_review", "thresholds", "alerts"]
+            },
+            "independent_ground_truth": False,
+            "pixel_exact_reconstruction_certified": False,
+            "standard": "same depth model, camera projection, white material and frame sampling as accepted sample; RGB-derived automatic masks require visual QC",
+        }
+        write_json(work / "quality_gate.json", report)
+        if reasons:
+            raise ValueError("QUALITY_REVIEW: " + ", ".join(reasons))
+        coverage = audit_coverage(work, adaptive_overreach=True)
+        report["secondary_RGB_coverage"] = {
+            k: coverage[k]
+            for k in [
+                "status",
+                "requires_review",
+                "checked_frames",
+                "minimum_distinct_alert_frames",
+                "alerts",
+                "overreach_alerts",
+                "overreach_thresholds",
+                "adaptive_overreach_enabled",
+                "additional_neighbor_frames",
+                "strong_single_omission_alerts",
+                "strong_single_omission_thresholds",
+            ]
+        }
+        if coverage["requires_review"]:
+            report["status"] = "needs_review"
+            report["reasons"].append(
+                "secondary RGB model indicates hand omission or mask overreach"
+            )
+        write_json(work / "quality_gate.json", report)
+        if coverage["requires_review"]:
+            raise ValueError(
+                "QUALITY_REVIEW: secondary RGB model indicates hand omission or mask overreach"
+            )
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--work", required=True)
     args = parser.parse_args()
-    limit = int(os.environ.get("EGODEX_MODEL_JOBS_PER_GPU", load_config().generation["model_jobs_per_gpu"]))
-    with acquire_gpu_slot("model", limit):
-        build_inputs((ROOT / args.work).resolve())
+    build_inputs((ROOT / args.work).resolve())
