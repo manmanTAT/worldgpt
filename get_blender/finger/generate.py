@@ -20,7 +20,9 @@ from torchvision.models.segmentation import deeplabv3_resnet50
 
 from settings import (
     ROOT,
+    acquire_gpu_slot,
     label_frame_count,
+    load_config,
     read_image,
     review_frames,
     write_image,
@@ -1352,4 +1354,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--work", required=True)
     args = parser.parse_args()
-    build_inputs((ROOT / args.work).resolve())
+    limit = int(os.environ.get("EGODEX_MODEL_JOBS_PER_GPU", load_config().generation["model_jobs_per_gpu"]))
+    with acquire_gpu_slot("model", limit):
+        build_inputs((ROOT / args.work).resolve())
