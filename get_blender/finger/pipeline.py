@@ -787,16 +787,28 @@ def start_generator(config: Config, extra_args: list[str]) -> subprocess.Popen:
     return process
 
 
-def final_sample_ids(output: Path) -> set[int]:
-    """Count published video pairs with a final mask commit marker, not raw jobs."""
-    grain = {int(path.stem) for path in (output / "grain").glob("*.mp4") if path.stem.isdigit()}
-    white = {int(path.stem) for path in (output / "white").glob("*.mp4") if path.stem.isdigit()}
-    masks = {
-        int(path.name)
-        for path in (output / "mask").glob("*")
-        if path.name.isdigit() and (path / "metadata.json").is_file()
-    }
-    return grain & white & masks
+def final_sample_ids(output: Path) -> set[tuple[str, int]]:
+    """Count published video pairs and mask commits across train and eval."""
+    result = set()
+    for split, base in (("train", output), ("eval", output / "eval")):
+        grain = {
+            int(path.stem)
+            for path in (base / "grain").glob("*.mp4")
+            if path.stem.isdigit()
+        }
+        white = {
+            int(path.stem)
+            for path in (base / "white").glob("*.mp4")
+            if path.stem.isdigit()
+        }
+        masks = {
+            int(path.name)
+            for path in (base / "mask").glob("*")
+            if path.name.isdigit() and (path / "metadata.json").is_file()
+        }
+        complete = grain & white & masks
+        result.update((split, number) for number in complete)
+    return result
 
 
 def stop_generation() -> dict:
@@ -896,11 +908,11 @@ def run_pipeline():
                 for sid in app.ready_ids():
                     if target_count is not None and len(final_ids) >= target_count:
                         row = app.row(sid)
-                        if row is None or row["final_id"] not in final_ids:
+                        if row is None or ("train", row["final_id"]) not in final_ids:
                             continue
                     last = app.process(sid)
                     if last["state"] == "cleaned":
-                        final_ids.add(last["final_id"])
+                        final_ids.add(("train", last["final_id"]))
                     print(json.dumps(last), flush=True)
             except Exception as exc:
                 traceback.print_exc()
