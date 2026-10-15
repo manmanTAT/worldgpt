@@ -665,6 +665,17 @@ def download(episode):
             records.append(
                 {"member": member, "bytes": info.file_size, "zip_crc32": f"{info.CRC:08x}"}
             )
+            if ext == ".hdf5":
+                # The source is required to be 30 Hz. Reject too-short annotations
+                # before extracting or downloading their much larger RGB video.
+                with h5py.File(dest, "r") as annotation:
+                    source_frames = len(annotation["transforms/camera"])
+                minimum_frames = (FRAME_COUNT * 30 + 15) // 16
+                if source_frames < minimum_frames:
+                    raise ValueError(
+                        f"QUALITY_REVIEW: Need a continuous {CLIP_SECONDS:g} second "
+                        "source segment; annotation is too short at 30 Hz; no looping/stretching"
+                    )
     return records
 
 
@@ -751,6 +762,49 @@ WEIGHTS = (
 )
 
 
+def inputs_ready(work, episode):
+    """Reuse only fully checked, synchronized inputs from an interrupted job."""
+    try:
+        source = json.loads((work / "source_report.json").read_text())
+        gate = json.loads((work / "quality_gate.json").read_text())
+        return (
+            source["episode"] == episode
+            and source["frames"] == FRAME_COUNT
+            and source["fps"] == 16
+            and gate["status"] == "automatic_checks_passed"
+            and not gate["reasons"]
+            and gate["secondary_RGB_coverage"]["requires_review"] is False
+            and all(
+                (work / folder / f"{frame:04d}{suffix}").is_file()
+                for folder, suffix in [("reference", ".png"), ("depth", ".npy"), ("labels", ".png")]
+                for frame in range(1, FRAME_COUNT + 1)
+            )
+        )
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def render_ready(work, animated_output):
+    """A saved render report is written only after evaluating all 81 frames."""
+    try:
+        report = json.loads((work / "surface_render.json").read_text())
+        error = report["max_animation_vertex_error"]
+        return (
+            report["frames"] == list(range(1, FRAME_COUNT + 1))
+            and report["fps"] == 16
+            and report["status"] == "candidate_requires_review"
+            and np.isfinite(error)
+            and 0 <= error <= 0.0001
+            and animated_output.is_file()
+            and all(
+                (work / "blender_preview" / f"{frame:04d}.png").is_file()
+                for frame in range(1, FRAME_COUNT + 1)
+            )
+        )
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def run_job(job, blender, threads):
     name = f"{job['number']:04d}"
     episode = job["episode"]
@@ -790,42 +844,48 @@ def run_job(job, blender, threads):
             prepare_clip(episode, str(work.relative_to(ROOT / "work")), start_seconds=start)
             phase("depth_and_hands")
             log = work / "inputs.log"
-            child(
-                [sys.executable, ROOT / "generate.py", "--work", str(work.relative_to(ROOT))],
-                log,
-                timeout=10800,
-            )
+            if inputs_ready(work, episode):
+                print("Reusing fully checked depth and hand inputs", flush=True)
+            else:
+                child(
+                    [sys.executable, ROOT / "generate.py", "--work", str(work.relative_to(ROOT))],
+                    log,
+                    timeout=10800,
+                )
             phase("blender_animation_and_render")
             log = work / "blender.log"
             (stage / "blender").mkdir(exist_ok=True)
             relative = str(work.relative_to(ROOT / "work"))
-            child(
-                [
-                    sys.executable,
-                    blender,
-                    "--launch",
-                    "-b",
-                    "-t",
-                    str(max(4, threads)),
-                    "--python-exit-code",
-                    "1",
-                    "--python",
-                    ROOT / "render.py",
-                    "--",
-                    "--name",
-                    relative,
-                    "--source-name",
-                    relative,
-                    "--frames",
-                    "all",
-                    "--frame-count",
-                    "81",
-                    "--animated-output",
-                    stage / "blender" / f"{name}.blend",
-                ],
-                log,
-                timeout=10800,
-            )
+            if render_ready(work, stage / "blender" / f"{name}.blend"):
+                print("Reusing fully evaluated 81-frame render", flush=True)
+            else:
+                child(
+                    [
+                        sys.executable,
+                        blender,
+                        "--launch",
+                        "-b",
+                        "-t",
+                        str(max(4, threads)),
+                        "--python-exit-code",
+                        "1",
+                        "--python",
+                        ROOT / "render.py",
+                        "--",
+                        "--name",
+                        relative,
+                        "--source-name",
+                        relative,
+                        "--frames",
+                        "all",
+                        "--frame-count",
+                        "81",
+                        "--animated-output",
+                        stage / "blender" / f"{name}.blend",
+                    ],
+                    log,
+                    timeout=10800,
+                )
             phase("packaging_and_validation")
             log = None
             package(work, stage, name, frame_count=81)
