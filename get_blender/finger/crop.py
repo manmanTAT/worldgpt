@@ -444,9 +444,34 @@ class Appender:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
-        self.db.executescript(
-            "\n          CREATE TABLE IF NOT EXISTS config(key TEXT PRIMARY KEY, value TEXT NOT NULL);\n          CREATE TABLE IF NOT EXISTS samples(\n            source_id TEXT PRIMARY KEY, final_id INTEGER UNIQUE, state TEXT NOT NULL,\n            payload TEXT, error TEXT, updated REAL NOT NULL);\n        "
+        self.db.execute("PRAGMA temp_store=MEMORY")
+        schema = """
+            CREATE TABLE IF NOT EXISTS samples(
+                source_id TEXT PRIMARY KEY,
+                final_id INTEGER,
+                state TEXT NOT NULL,
+                payload TEXT,
+                error TEXT,
+                updated REAL NOT NULL,
+                dataset_split TEXT NOT NULL DEFAULT 'train',
+                UNIQUE(dataset_split, final_id)
+            )
+        """
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS config(key TEXT PRIMARY KEY, value TEXT NOT NULL)"
         )
+        self.db.execute(schema)
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(samples)")}
+        if "dataset_split" not in columns:
+            with self.db:
+                self.db.execute("BEGIN IMMEDIATE")
+                self.db.execute("ALTER TABLE samples RENAME TO samples_legacy")
+                self.db.execute(schema)
+                self.db.execute(
+                    "INSERT INTO samples(source_id,final_id,state,payload,error,updated) "
+                    "SELECT source_id,final_id,state,payload,error,updated FROM samples_legacy"
+                )
+                self.db.execute("DROP TABLE samples_legacy")
         identity = json.dumps([str(self.source), str(self.output)])
         previous = self.db.execute("SELECT value FROM config WHERE key='paths'").fetchone()
         if previous and previous[0] != identity:
@@ -525,7 +550,9 @@ class Appender:
         row = self.row(sid)
         if row["final_id"] is not None:
             return row["final_id"]
-        greatest = self.db.execute("SELECT COALESCE(MAX(final_id),0) FROM samples").fetchone()[0]
+        greatest = self.db.execute(
+            "SELECT COALESCE(MAX(final_id),0) FROM samples WHERE dataset_split='train'"
+        ).fetchone()[0]
         for kind in ("grain", "white", "mask", "blender", "metadata"):
             folder = self.output / kind
             if folder.exists():
@@ -568,7 +595,7 @@ class Appender:
         crop_sample((plan, str(cropped)))
         receipt = json.loads((run / "receipts" / (sid + ".json")).read_text())
         final_id = self.allocate(sid)
-        name = str(final_id)
+        name = f"{final_id:04d}"
         for rel in [
             f"grain/{name}.mp4",
             f"white/{name}.mp4",
@@ -587,6 +614,7 @@ class Appender:
         mask_meta = json.loads(mask_meta_path.read_text())
         mask_meta.update(
             name=name,
+            dataset_split="train",
             output_id=name,
             original_id=sid,
             source_id=sid,
@@ -616,7 +644,7 @@ class Appender:
     def publish(self, sid):
         row = self.row(sid)
         payload = json.loads(row["payload"])
-        name = str(row["final_id"])
+        name = f"{row['final_id']:04d}"
         stage = self.stage_path(sid) / "publish"
         commit_marker = f"mask/{name}/metadata.json"
         self.update(sid, "publishing")
