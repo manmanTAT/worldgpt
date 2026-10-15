@@ -856,6 +856,7 @@ def worker_main():
     parser.add_argument("--blender", default=str(ROOT / "render.py"))
     parser.add_argument("--threads", type=int, default=4)
     args = parser.parse_args()
+    cv2.setNumThreads(max(1, args.threads))
     if args.index:
         print(f"Indexed {len(queue())} source episodes", flush=True)
         return 0
@@ -872,4 +873,9 @@ def worker_main():
 
 
 if __name__ == "__main__":
-    sys.exit(worker_main())
+    exit_code = worker_main()
+    # The result and outputs are closed before returning. Native OpenCV thread
+    # pool shutdown can otherwise hold a finished process for several minutes.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(exit_code)
