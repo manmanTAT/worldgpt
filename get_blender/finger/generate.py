@@ -8,6 +8,7 @@ import gc
 import json
 import os
 import sys
+import traceback
 from collections import deque
 from pathlib import Path
 
@@ -1502,4 +1503,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--work", required=True)
     args = parser.parse_args()
-    build_inputs((ROOT / args.work).resolve())
+    # Exit while an exception still owns its tensors and traceback: dropping
+    # those references first can itself trigger slow native-library teardown.
+    try:
+        build_inputs((ROOT / args.work).resolve())
+    except Exception:
+        traceback.print_exc()
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(1)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)
