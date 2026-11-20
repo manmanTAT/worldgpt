@@ -1,0 +1,6 @@
+{
+  "max_jobs": 12,
+  "per_gpu": 2,
+  "threads": 8,
+  "min_free_mib": 16000
+}

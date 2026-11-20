@@ -1,0 +1,1277 @@
+{
+"ArmChair_01": {
+"size": [
+0.85,
+0.77,
+1.07
+],
+"n": 1,
+"names": null
+},
+"Barrel_01": {
+"size": [
+0.56,
+0.56,
+0.88
+],
+"n": 1,
+"names": null
+},
+"Barrel_02": {
+"size": [
+0.49,
+0.48,
+0.88
+],
+"n": 1,
+"names": null
+},
+"CashRegister_01": {
+"size": [
+0.6,
+0.62,
+0.62
+],
+"n": 2,
+"names": null
+},
+"Chandelier_01": {
+"size": [
+0.75,
+0.82,
+0.8
+],
+"n": 1,
+"names": null
+},
+"ClassicConsole_01": {
+"size": [
+1.54,
+0.59,
+0.95
+],
+"n": 1,
+"names": null
+},
+"CoffeeCart_01": {
+"size": [
+2.17,
+1.07,
+1.72
+],
+"n": 3,
+"names": null
+},
+"CoffeeTable_01": {
+"size": [
+1.54,
+0.97,
+0.52
+],
+"n": 1,
+"names": null
+},
+"GreenChair_01": {
+"size": [
+0.67,
+0.66,
+1.06
+],
+"n": 1,
+"names": null
+},
+"Shelf_01": {
+"size": [
+1.0,
+0.26,
+2.08
+],
+"n": 1,
+"names": null
+},
+"Sofa_01": {
+"size": [
+1.57,
+0.66,
+0.8
+],
+"n": 1,
+"names": null
+},
+"Television_01": {
+"size": [
+0.6,
+0.47,
+0.46
+],
+"n": 1,
+"names": null
+},
+"WetFloorSign_01": {
+"size": [
+0.3,
+0.36,
+0.63
+],
+"n": 1,
+"names": null
+},
+"WoodenChair_01": {
+"size": [
+0.69,
+0.66,
+2.27
+],
+"n": 1,
+"names": null
+},
+"WoodenTable_01": {
+"size": [
+1.8,
+0.66,
+0.55
+],
+"n": 1,
+"names": null
+},
+"WoodenTable_02": {
+"size": [
+0.3,
+0.3,
+0.42
+],
+"n": 1,
+"names": null
+},
+"WoodenTable_03": {
+"size": [
+1.33,
+0.56,
+0.83
+],
+"n": 6,
+"names": null
+},
+"bench_vice_01": {
+"size": [
+0.2,
+0.4,
+0.29
+],
+"n": 7,
+"names": [
+"wdg_frame",
+"wdg_dial",
+"wdg_bar",
+"bench_vice_frame",
+"bench_vice_dial",
+"bench_vice_clamp",
+"bench_vice_bar"
+]
+},
+"book_encyclopedia_set_01": {
+"size": [
+3.79,
+2.0,
+2.0
+],
+"n": 21,
+"names": [
+"Sphere_stash_0",
+"book_encyclopedia_set_01_book20",
+"book_encyclopedia_set_01_book19",
+"book_encyclopedia_set_01_book18",
+"book_encyclopedia_set_01_book17",
+"book_encyclopedia_set_01_book16",
+"book_encyclopedia_set_01_book15",
+"book_encyclopedia_set_01_book14",
+"book_encyclopedia_set_01_book13",
+"book_encyclopedia_set_01_book12",
+"book_encyclopedia_set_01_book11",
+"book_encyclopedia_set_01_book10",
+"book_encyclopedia_set_01_book09",
+"book_encyclopedia_set_01_book08",
+"book_encyclopedia_set_01_book07",
+"book_encyclopedia_set_01_book06",
+"book_encyclopedia_set_01_book05",
+"book_encyclopedia_set_01_book04",
+"book_encyclopedia_set_01_book03",
+"book_encyclopedia_set_01_book02",
+"book_encyclopedia_set_01_book01"
+]
+},
+"brass_vase_01": {
+"size": [
+0.23,
+0.23,
+0.69
+],
+"n": 1,
+"names": null
+},
+"cardboard_box_01": {
+"size": [
+0.39,
+0.52,
+0.34
+],
+"n": 1,
+"names": null
+},
+"ceramic_vase_01": {
+"size": [
+0.2,
+0.21,
+0.4
+],
+"n": 1,
+"names": null
+},
+"ceramic_vase_03": {
+"size": [
+0.11,
+0.11,
+0.41
+],
+"n": 1,
+"names": null
+},
+"concrete_road_barrier": {
+"size": [
+1.55,
+0.64,
+0.84
+],
+"n": 6,
+"names": null
+},
+"covered_car": {
+"size": [
+1.79,
+4.38,
+1.41
+],
+"n": 5,
+"names": null
+},
+"decorative_book_set_01": {
+"size": [
+2.5,
+0.32,
+0.28
+],
+"n": 87,
+"names": [
+"magazine_01_cover89",
+"magazine_01_cover74",
+"magazine_01_cover73",
+"magazine_01_cover72",
+"magazine_01_cover71",
+"magazine_01_cover53",
+"magazine_01_cover50",
+"magazine_01_cover43",
+"magazine_01_cover22",
+"magazine_01_cover21",
+"magazine_01_cover20",
+"magazine_01_cover19",
+"magazine_01_cover18",
+"magazine_01_cover17",
+"magazine_01_cover16",
+"catalogue_softcover_01_cover57",
+"catalogue_softcover_01_cover26",
+"catalogue_softcover_01_cover10",
+"catalogue_hardcover_01_cover60",
+"catalogue_hardcover_01_cover55",
+"catalogue_hardcover_01_cover44",
+"catalogue_hardcover_01_cover03",
+"book_softcover_01_cover88",
+"book_softcover_01_cover86",
+"book_softcover_01_cover82",
+"book_softcover_01_cover81",
+"book_softcover_01_cover78",
+"book_softcover_01_cover77",
+"book_softcover_01_cover76",
+"book_softcover_01_cover70",
+"book_softcover_01_cover67",
+"book_softcover_01_cover64",
+"book_softcover_01_cover63",
+"book_softcover_01_cover61",
+"book_softcover_01_cover59",
+"book_softcover_01_cover58",
+"book_softcover_01_cover56",
+"book_softcover_01_cover52",
+"book_softcover_01_cover46",
+"book_softcover_01_cover45"
+]
+},
+"dining_chair_02": {
+"size": [
+0.43,
+0.58,
+0.97
+],
+"n": 1,
+"names": null
+},
+"dining_table": {
+"size": [
+2.26,
+1.39,
+0.88
+],
+"n": 2,
+"names": null
+},
+"drill_press_01": {
+"size": [
+0.37,
+0.6,
+0.9
+],
+"n": 13,
+"names": [
+"drill_press_01_plug",
+"drill_press_01_plate",
+"drill_press_01_limiter",
+"drill_press_01_lid",
+"drill_press_01_handle",
+"drill_press_01_gear_b",
+"drill_press_01_gear_a",
+"drill_press_01_catch",
+"drill_press_01_button_b",
+"drill_press_01_button_a",
+"drill_press_01_bit",
+"drill_press_01_belt",
+"drill_press_01"
+]
+},
+"exterior_aircon_unit": {
+"size": [
+1.8,
+0.37,
+0.93
+],
+"n": 2,
+"names": null
+},
+"fancy_picture_frame_01": {
+"size": [
+0.6,
+0.02,
+0.46
+],
+"n": 2,
+"names": null
+},
+"fire_hydrant": {
+"size": [
+0.87,
+0.32,
+0.8
+],
+"n": 10,
+"names": [
+"fire_hydrant_chain_aged",
+"fire_hydrant_chain",
+"fire_hydrant_cap_03_aged",
+"fire_hydrant_cap_03",
+"fire_hydrant_cap_02_aged",
+"fire_hydrant_cap_02",
+"fire_hydrant_cap_01_aged",
+"fire_hydrant_cap_01",
+"fire_hydrant_aged",
+"fire_hydrant"
+]
+},
+"hand_truck": {
+"size": [
+0.59,
+0.69,
+1.4
+],
+"n": 1,
+"names": null
+},
+"hanging_industrial_lamp": {
+"size": [
+0.55,
+0.55,
+1.36
+],
+"n": 1,
+"names": null
+},
+"hanging_picture_frame_01": {
+"size": [
+0.59,
+0.02,
+0.84
+],
+"n": 1,
+"names": null
+},
+"hanging_picture_frame_02": {
+"size": [
+0.75,
+0.03,
+0.5
+],
+"n": 1,
+"names": null
+},
+"industrial_pipe_lamp": {
+"size": [
+0.18,
+0.26,
+0.36
+],
+"n": 3,
+"names": null
+},
+"industrial_storage_cart": {
+"size": [
+1.6,
+1.1,
+1.38
+],
+"n": 1,
+"names": null
+},
+"korean_fire_extinguisher_01": {
+"size": [
+0.28,
+0.37,
+0.66
+],
+"n": 1,
+"names": null
+},
+"ladder_sectioned_01": {
+"size": [
+0.66,
+0.18,
+2.13
+],
+"n": 4,
+"names": null
+},
+"mantel_clock_01": {
+"size": [
+0.92,
+1.12,
+0.16
+],
+"n": 6,
+"names": null
+},
+"metal_office_desk": {
+"size": [
+2.0,
+0.95,
+0.79
+],
+"n": 9,
+"names": [
+"metal_office_desk_tray_02",
+"metal_office_desk_tray_01",
+"metal_office_desk_drawer_06",
+"metal_office_desk_drawer_05",
+"metal_office_desk_drawer_04",
+"metal_office_desk_drawer_03",
+"metal_office_desk_drawer_02",
+"metal_office_desk_drawer_01",
+"metal_office_desk"
+]
+},
+"metal_tool_chest": {
+"size": [
+1.33,
+0.84,
+1.12
+],
+"n": 12,
+"names": [
+"wdg_root.001",
+"wdg_key-no_key",
+"wdg_dble_arrow_circular-quarter",
+"wdg_arrow_simple.001",
+"wdg_arrow_double_bended",
+"metal_tool_chest_lock",
+"metal_tool_chest_lid",
+"metal_tool_chest_hinge_lid",
+"metal_tool_chest_hinge_chest",
+"metal_tool_chest_handle_right",
+"metal_tool_chest_handle_left",
+"metal_tool_chest"
+]
+},
+"metal_toolbox": {
+"size": [
+0.4,
+0.29,
+0.35
+],
+"n": 6,
+"names": null
+},
+"metal_trash_can": {
+"size": [
+1.85,
+0.56,
+0.91
+],
+"n": 8,
+"names": [
+"metal_trash_can_rust_lid",
+"metal_trash_can_rust_handle_right",
+"metal_trash_can_rust_handle_left",
+"metal_trash_can_rust",
+"metal_trash_can_lid",
+"metal_trash_can_handle_right",
+"metal_trash_can_handle_left",
+"metal_trash_can"
+]
+},
+"modern_ceiling_lamp_01": {
+"size": [
+0.43,
+0.43,
+0.95
+],
+"n": 1,
+"names": null
+},
+"modern_coffee_table_01": {
+"size": [
+1.2,
+0.6,
+0.39
+],
+"n": 1,
+"names": null
+},
+"modern_wooden_cabinet": {
+"size": [
+2.44,
+0.68,
+0.68
+],
+"n": 3,
+"names": null
+},
+"modular_electricity_poles": {
+"size": [
+13.12,
+1.96,
+7.0
+],
+"n": 103,
+"names": [
+"transformer_02",
+"transformer_01",
+"support_small_02",
+"support_small_01",
+"support_large_offset_02",
+"support_large_offset_01",
+"support_large_02",
+"support_large_01",
+"ring_small",
+"ring_large",
+"preset_03_transformer_01",
+"preset_03_ring_small_04",
+"preset_03_ring_small_03",
+"preset_03_ring_small_02",
+"preset_03_ring_small_01",
+"preset_03_ring_large_02",
+"preset_03_ring_large_01",
+"preset_03_pole",
+"preset_03_nail_bent",
+"preset_03_fuse_01",
+"preset_03_connection_small_01_02",
+"preset_03_connection_single_01",
+"preset_03_connection_large_offset_01",
+"preset_03_cap",
+"preset_03_bolt_small_06",
+"preset_03_bolt_small_05",
+"preset_03_bolt_small_04",
+"preset_03_bolt_small_03",
+"preset_03_bolt_small_02",
+"preset_03_bolt_small_01",
+"preset_02_ring_small_05",
+"preset_02_ring_small_04",
+"preset_02_ring_small_03",
+"preset_02_ring_small_02",
+"preset_02_ring_small_01",
+"preset_02_ring_large_02",
+"preset_02_ring_large",
+"preset_02_pole",
+"preset_02_connection_small_01",
+"preset_02_connection_single_01_02"
+]
+},
+"modular_factory_facade": {
+"size": [
+53.33,
+5.36,
+29.0
+],
+"n": 192,
+"names": [
+"window_tall_small_08",
+"window_tall_small_06",
+"window_tall_small_05",
+"window_tall_small_04",
+"window_tall_small_03",
+"window_tall_small_02",
+"window_tall_small_010",
+"window_tall_small_01",
+"window_tall_large_08",
+"window_tall_large_06",
+"window_tall_large_05",
+"window_tall_large_04",
+"window_tall_large_03",
+"window_tall_large_02",
+"window_tall_large_010",
+"window_tall_large_01",
+"window_offset_small_08",
+"window_offset_small_07",
+"window_offset_small_06",
+"window_offset_small_05",
+"window_offset_small_04",
+"window_offset_small_03",
+"window_offset_small_02",
+"window_offset_small_01",
+"window_centered_small_04",
+"window_centered_small_03",
+"window_centered_small_02",
+"window_centered_small_01",
+"window_centered_medium_04",
+"window_centered_medium_03",
+"window_centered_medium_02",
+"window_centered_medium_01",
+"window_centered_large_04",
+"window_centered_large_03",
+"window_centered_large_02",
+"window_centered_large_01",
+"window_centered_double_04",
+"window_centered_double_03",
+"window_centered_double_02",
+"window_centered_double_01"
+]
+},
+"modular_fire_escape": {
+"size": [
+6.66,
+1.42,
+9.76
+],
+"n": 7,
+"names": [
+"modular_fire_escape_stairs",
+"modular_fire_escape_railing_middle",
+"modular_fire_escape_railing_bottom",
+"modular_fire_escape_platform_railing",
+"modular_fire_escape_platform_middle",
+"modular_fire_escape_platform_bottom",
+"modular_fire_escape_ladder_bottom"
+]
+},
+"modular_metal_gutter": {
+"size": [
+2.27,
+1.51,
+1.84
+],
+"n": 12,
+"names": [
+"modular_metal_gutter_shower_receiver",
+"modular_metal_gutter_section",
+"modular_metal_gutter_outlet",
+"modular_metal_gutter_gutter_plug",
+"modular_metal_gutter_gutter_coupler",
+"modular_metal_gutter_gutter_bracing",
+"modular_metal_gutter_funnel",
+"modular_metal_gutter_coupler",
+"modular_metal_gutter_corner",
+"modular_metal_gutter_bracing",
+"modular_metal_gutter_bend",
+"modular_metal_gutter"
+]
+},
+"modular_pipes": {
+"size": [
+4.19,
+0.46,
+2.43
+],
+"n": 106,
+"names": [
+"pipe_valve_small_2_pvc",
+"pipe_valve_small_2_metal",
+"pipe_valve_small_1_pvc",
+"pipe_valve_small_1_metal",
+"pipe_valve_large_pvc",
+"pipe_valve_large_metal",
+"pipe_uturn_pvc",
+"pipe_uturn_metal",
+"pipe_turn_short_pvc",
+"pipe_turn_short_metal",
+"pipe_turn_long_pvc",
+"pipe_turn_long_metal",
+"pipe_to_thin_pvc",
+"pipe_to_thin_metal",
+"pipe_thin_valve_2_pvc",
+"pipe_thin_valve_2_metal",
+"pipe_thin_valve_1_pvc",
+"pipe_thin_valve_1_metal",
+"pipe_thin_turn_short_pvc",
+"pipe_thin_turn_short_metal",
+"pipe_thin_turn_long_pvc",
+"pipe_thin_turn_long_metal",
+"pipe_thin_support_pvc",
+"pipe_thin_support_metal",
+"pipe_thin_support_long_pvc",
+"pipe_thin_support_long_metal",
+"pipe_thin_support_double_pvc",
+"pipe_thin_support_double_metal",
+"pipe_thin_support_crossover_pvc",
+"pipe_thin_support_crossover_metal",
+"pipe_thin_s_curve_2_pvc",
+"pipe_thin_s_curve_2_metal",
+"pipe_thin_s_curve_1_pvc",
+"pipe_thin_s_curve_1_metal",
+"pipe_thin_junction_x_pvc",
+"pipe_thin_junction_x_metal",
+"pipe_thin_junction_t_pvc",
+"pipe_thin_junction_t_metal",
+"pipe_thin_end_pvc",
+"pipe_thin_end_metal"
+]
+},
+"modular_street_seating": {
+"size": [
+4.34,
+0.77,
+0.95
+],
+"n": 16,
+"names": [
+"suspended_support_02",
+"suspended_support_01",
+"seat_bench",
+"seat_back",
+"seat",
+"legs_single",
+"legs_double",
+"crossbar",
+"connector_90",
+"connector_60",
+"connector_45",
+"connector_30",
+"back_support_r",
+"back_support_l",
+"arm_rest_02",
+"arm_rest_01"
+]
+},
+"modular_urban_apartments_facade": {
+"size": [
+51.53,
+6.66,
+17.0
+],
+"n": 147,
+"names": [
+"window_offset_small_06.001",
+"window_offset_small_05.001",
+"window_offset_small_04.001",
+"window_offset_small_03.001",
+"window_offset_small_02.001",
+"window_offset_small_01.001",
+"window_centered_small_03.001",
+"window_centered_small_02.001",
+"window_centered_small_01.001",
+"window_centered_large_03.001",
+"window_centered_large_02.001",
+"window_centered_large_01.001",
+"window_centered_double_03.001",
+"window_centered_double_02.001",
+"window_centered_double_01.001",
+"window_angled_small_02",
+"window_angled_small_01",
+"window_angled_large_02",
+"window_angled_large_01",
+"wall_window_offset_small_06.001",
+"wall_window_offset_small_05.001",
+"wall_window_offset_small_04.001",
+"wall_window_offset_small_03.001",
+"wall_window_offset_small_02.001",
+"wall_window_offset_small_01.001",
+"wall_window_centered_small_03.001",
+"wall_window_centered_small_02.001",
+"wall_window_centered_small_01.001",
+"wall_window_centered_large_03.001",
+"wall_window_centered_large_02.001",
+"wall_window_centered_large_01.001",
+"wall_window_centered_double_03.001",
+"wall_window_centered_double_02.001",
+"wall_window_centered_double_01.001",
+"wall_window_angled_small_02",
+"wall_window_angled_small_01",
+"wall_window_angled_large_02",
+"wall_window_angled_large_01",
+"wall_standard_standard_01.001",
+"wall_standard_corner_small_02.001"
+]
+},
+"mounted_fluorescent_lights": {
+"size": [
+0.91,
+0.65,
+0.04
+],
+"n": 7,
+"names": [
+"mounted_fluorescent_lights_g",
+"mounted_fluorescent_lights_f",
+"mounted_fluorescent_lights_e",
+"mounted_fluorescent_lights_d",
+"mounted_fluorescent_lights_c",
+"mounted_fluorescent_lights_b",
+"mounted_fluorescent_lights_a"
+]
+},
+"old_drill_press": {
+"size": [
+0.53,
+0.61,
+1.05
+],
+"n": 2,
+"names": null
+},
+"old_tyre": {
+"size": [
+0.6,
+0.16,
+0.6
+],
+"n": 1,
+"names": null
+},
+"ornate_mirror_01": {
+"size": [
+0.49,
+0.03,
+0.74
+],
+"n": 1,
+"names": null
+},
+"outdoor_table_chair_set_01": {
+"size": [
+0.78,
+1.83,
+0.86
+],
+"n": 3,
+"names": null
+},
+"pachira_aquatica_01": {
+"size": [
+6.87,
+1.0,
+1.9
+],
+"n": 8,
+"names": [
+"pachira_aquatica_01_leaves_d",
+"pachira_aquatica_01_leaves_c",
+"pachira_aquatica_01_leaves_b",
+"pachira_aquatica_01_leaves_a",
+"pachira_aquatica_01_bark_d",
+"pachira_aquatica_01_bark_c",
+"pachira_aquatica_01_bark_b",
+"pachira_aquatica_01_bark_a"
+]
+},
+"painted_wooden_cabinet": {
+"size": [
+1.19,
+0.62,
+1.18
+],
+"n": 5,
+"names": null
+},
+"painted_wooden_shelves": {
+"size": [
+0.51,
+0.37,
+1.13
+],
+"n": 1,
+"names": null
+},
+"planter_box_01": {
+"size": [
+0.91,
+0.41,
+0.42
+],
+"n": 1,
+"names": null
+},
+"plastic_crate_01": {
+"size": [
+0.3,
+0.41,
+0.26
+],
+"n": 1,
+"names": null
+},
+"plastic_crate_03": {
+"size": [
+0.48,
+0.26,
+0.27
+],
+"n": 1,
+"names": null
+},
+"portable_generator": {
+"size": [
+0.82,
+0.56,
+0.58
+],
+"n": 4,
+"names": null
+},
+"potted_plant_01": {
+"size": [
+0.59,
+0.64,
+1.35
+],
+"n": 4,
+"names": null
+},
+"potted_plant_02": {
+"size": [
+0.7,
+0.66,
+0.84
+],
+"n": 3,
+"names": null
+},
+"potted_plant_04": {
+"size": [
+0.17,
+0.19,
+0.27
+],
+"n": 4,
+"names": null
+},
+"power_box_01": {
+"size": [
+0.67,
+0.11,
+0.82
+],
+"n": 5,
+"names": null
+},
+"propane_tank": {
+"size": [
+0.34,
+0.34,
+0.55
+],
+"n": 1,
+"names": null
+},
+"rollershutter_door": {
+"size": [
+3.08,
+0.3,
+2.4
+],
+"n": 2,
+"names": null
+},
+"rollershutter_window_01": {
+"size": [
+5.1,
+0.3,
+1.85
+],
+"n": 2,
+"names": null
+},
+"rollershutter_window_02": {
+"size": [
+3.6,
+0.17,
+1.56
+],
+"n": 2,
+"names": null
+},
+"round_wooden_table_01": {
+"size": [
+1.4,
+1.4,
+1.01
+],
+"n": 2,
+"names": null
+},
+"security_light": {
+"size": [
+0.32,
+0.42,
+0.53
+],
+"n": 2,
+"names": null
+},
+"shrub_02": {
+"size": [
+5.34,
+2.06,
+2.07
+],
+"n": 12,
+"names": [
+"shrub_02_d_LOD2",
+"shrub_02_d_LOD1",
+"shrub_02_d_LOD0",
+"shrub_02_c_LOD2",
+"shrub_02_c_LOD1",
+"shrub_02_c_LOD0",
+"shrub_02_b_LOD2",
+"shrub_02_b_LOD1",
+"shrub_02_b_LOD0",
+"shrub_02_a_LOD2",
+"shrub_02_a_LOD1",
+"shrub_02_a_LOD0"
+]
+},
+"shrub_03": {
+"size": [
+1.37,
+0.15,
+0.4
+],
+"n": 12,
+"names": [
+"shrub_03_d_LOD2",
+"shrub_03_d_LOD1",
+"shrub_03_d_LOD0",
+"shrub_03_c_LOD2",
+"shrub_03_c_LOD1",
+"shrub_03_c_LOD0",
+"shrub_03_b_LOD2",
+"shrub_03_b_LOD1",
+"shrub_03_b_LOD0",
+"shrub_03_a_LOD2",
+"shrub_03_a_LOD1",
+"shrub_03_a_LOD0"
+]
+},
+"side_table_01": {
+"size": [
+0.55,
+0.45,
+0.55
+],
+"n": 1,
+"names": null
+},
+"sofa_03": {
+"size": [
+2.73,
+0.93,
+1.12
+],
+"n": 1,
+"names": null
+},
+"standing_picture_frame_01": {
+"size": [
+0.2,
+0.1,
+0.25
+],
+"n": 1,
+"names": null
+},
+"steel_frame_shelves_01": {
+"size": [
+1.1,
+0.5,
+2.14
+],
+"n": 1,
+"names": null
+},
+"steel_frame_shelves_02": {
+"size": [
+0.59,
+0.5,
+2.14
+],
+"n": 1,
+"names": null
+},
+"street_lamp_01": {
+"size": [
+0.7,
+0.39,
+3.87
+],
+"n": 1,
+"names": null
+},
+"street_lamp_02": {
+"size": [
+0.39,
+0.81,
+1.68
+],
+"n": 1,
+"names": null
+},
+"throw_pillows_01": {
+"size": [
+1.02,
+0.63,
+0.45
+],
+"n": 2,
+"names": null
+},
+"tool_cart": {
+"size": [
+1.27,
+0.75,
+0.96
+],
+"n": 1,
+"names": null
+},
+"tree_small_02": {
+"size": [
+2.92,
+4.29,
+4.65
+],
+"n": 11,
+"names": [
+"tree_small_02_trunk",
+"tree_small_02_LOD1",
+"tree_small_02_LOD0",
+"tree_small_02_leaves_d_LOD1",
+"tree_small_02_leaves_d_LOD0",
+"tree_small_02_leaves_c_LOD1",
+"tree_small_02_leaves_c_LOD0",
+"tree_small_02_leaves_b_LOD1",
+"tree_small_02_leaves_b_LOD0",
+"tree_small_02_leaves_a_LOD1",
+"tree_small_02_leaves_a_LOD0"
+]
+},
+"utility_box_01": {
+"size": [
+0.52,
+0.43,
+1.12
+],
+"n": 1,
+"names": null
+},
+"utility_box_02": {
+"size": [
+0.92,
+0.43,
+1.12
+],
+"n": 1,
+"names": null
+},
+"vintage_grandfather_clock_01": {
+"size": [
+1.0,
+1.48,
+2.19
+],
+"n": 7,
+"names": [
+"wdg_root.002",
+"wdg_auto_free_button.001",
+"wdg_auto_free.001",
+"wdg_arrow_simple.002",
+"vintage_grandfather_clock_01_MinuteHand",
+"vintage_grandfather_clock_01_HourHand",
+"vintage_grandfather_clock_01_Body"
+]
+},
+"wall_clock": {
+"size": [
+0.32,
+0.05,
+0.32
+],
+"n": 4,
+"names": null
+},
+"water_manhole_cover": {
+"size": [
+0.69,
+0.69,
+0.07
+],
+"n": 2,
+"names": null
+},
+"wine_bottles_01": {
+"size": [
+0.68,
+0.08,
+0.33
+],
+"n": 4,
+"names": null
+},
+"wooden_bookshelf_worn": {
+"size": [
+1.37,
+0.58,
+2.06
+],
+"n": 1,
+"names": null
+},
+"wooden_crate_01": {
+"size": [
+0.83,
+0.41,
+0.35
+],
+"n": 3,
+"names": null
+},
+"wooden_ladder": {
+"size": [
+0.96,
+0.5,
+1.33
+],
+"n": 2,
+"names": null
+}
+}

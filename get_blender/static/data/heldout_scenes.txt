@@ -1,0 +1,8 @@
+tailor_workshop
+electrical_room
+museum_gallery
+loading_yard
+back_alley
+laundromat
+gym
+underground_garage
