@@ -12,6 +12,8 @@ $PY reproduce.py train --run lambda2_train_only_10000
 
 `precompute` resumes existing caches under `/home/nvme02/jm/train`; it reads only the train source directories. To preview pending work, run `$PY reproduce.py precompute --dry-run`. `train` first validates all required caches, then launches high on GPUs 0–2 and low on GPUs 3–5. Each expert trains **10,000 optimizer steps**, with `region_lambda=2.0`, three DDP ranks, learning rate `1e-4`, LoRA rank 16, seed 42, and checkpoints every 1,000 steps. Output goes to `/home/nvme02/jm/train/runs/lambda2_train_only_10000`. Choose a new `--run` name for every run; existing training output is never overwritten. The launcher waits until each of the six cards has at least 60,000 MiB free; use `--min-free-mib` to adjust this threshold.
 
+For dynamic worlds alone, `$PY offline/run_dynamic_precompute.py --dry-run` checks the frozen 1,035 train IDs at their real path. Omit `--dry-run` to prepare missing caches. This command does not include the 115 dynamic eval worlds.
+
 ## Data used
 
 | Category | Train source | Samples |
