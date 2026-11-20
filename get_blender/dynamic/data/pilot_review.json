@@ -1,0 +1,42 @@
+{
+  "approved_assets": [
+    "GothicCabinet_01",
+    "bolt_cutters_01",
+    "chinese_cabinet",
+    "chinese_commode",
+    "chinese_screen_panels",
+    "covered_car",
+    "desk_lamp_arm_01",
+    "electric_stove",
+    "ladder_sectioned_01",
+    "large_castle_door",
+    "large_iron_gate",
+    "metal_office_desk",
+    "metal_tool_chest",
+    "metal_trash_can",
+    "old_tyre",
+    "overhead_crane",
+    "painted_wooden_cabinet_02",
+    "security_camera_02",
+    "steel_frame_shelves_03",
+    "vintage_cabinet_01",
+    "vintage_suitcase",
+    "wooden_ladder",
+    "wooden_military_crate"
+  ],
+  "pending_assets": [],
+  "reviewer": "Codex visual and technical pilot inspection",
+  "reviewed": 1793990150.9014587,
+  "evidence": [
+    "reviews/smoke",
+    "reviews/exterior/large_iron_gate__factory_courtyard_t04",
+    "reviews/exterior_v3/large_castle_door__gothic_library_t21",
+    "reviews/smoke/chinese_screen_panels__tea_house_t21",
+    "reviews/smoke/vintage_suitcase__apartment_bedroom_t01"
+  ],
+  "notes": "All 23 pilots visually reviewed; structural exteriors use textured ground and real source architecture. Camera routes/calibration are generated for the moving actors.",
+  "reviewed_jobs": {
+    "chinese_screen_panels": "chinese_screen_panels__tea_house_t21",
+    "vintage_suitcase": "vintage_suitcase__apartment_bedroom_t01"
+  }
+}
