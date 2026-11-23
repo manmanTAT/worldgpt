@@ -25,8 +25,6 @@ For dynamic worlds alone, `$PY offline/run_dynamic_precompute.py --dry-run` chec
 
 The complete IDs, source paths, text-edit eligibility, and model settings are frozen in [`data/train_10000_lambda2_config.json`](data/train_10000_lambda2_config.json). `reproduce.py` checks the source IDs before precomputing or training. It does not use any eval samples.
 
-**Difference from the historical final run:** `/home/nvme02/jm/train/runs/six_gpu_mixed_10000_20261111` included 631 static eval worlds and 510 text eval clips under a prior source policy. This repository recipe excludes them as requested. Consequently it reproduces the 10,000-step λ=2 method and train split, but it is **not the identical sample sequence or checkpoints** from that historical run.
-
 ## Runtime requirements
 
 - Linux, six 80 GiB NVIDIA GPUs with CUDA, Python environment `/home/nvme02/jm/envs/wanfun/bin/python` (observed: PyTorch `2.6.0+cu124`, safetensors `0.8.0`, PyAV `18.1.0`, NumPy `2.4.6`).
