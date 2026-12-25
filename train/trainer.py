@@ -1,11 +1,11 @@
-#!/home/nvme02/jm/envs/wanfun/bin/python
+#!/usr/bin/env python3
 """Aligned gtfm8L training: high and low experts, three ranks each."""
 import os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from data_paths import ROOT, REPO, PYTHON
 TRAINING_PYTHON = PYTHON
-if __name__ == '__main__' and Path(sys.prefix).resolve() != TRAINING_PYTHON.parent.parent.resolve():
+if __name__ == '__main__' and Path(sys.executable).absolute() != TRAINING_PYTHON.absolute():
     if not TRAINING_PYTHON.is_file():
         raise SystemExit('Missing training Python: ' + str(TRAINING_PYTHON))
     os.execv(str(TRAINING_PYTHON), [str(TRAINING_PYTHON), str(Path(__file__).resolve()), *sys.argv[1:]])

@@ -3,12 +3,16 @@ from pathlib import Path
 import json
 import math
 import os
+import sys
+import shutil
 
-ROOT = Path(os.environ.get('WORLDGPT_TRAIN_ROOT', '/home/nvme02/jm/worldgpt_state'))
-PYTHON = Path(os.environ.get('WORLDGPT_PYTHON', '/home/nvme02/jm/envs/wanfun/bin/python'))
+PROJECT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get('WORLDGPT_TRAIN_ROOT', PROJECT / 'worldgpt_state')).expanduser().resolve()
+_python = os.environ.get('WORLDGPT_PYTHON') or sys.executable
+PYTHON = Path(shutil.which(_python) or _python).expanduser().absolute()
 _VENDOR = Path(__file__).resolve().parent / 'vendor' / 'DiffSynth-Studio'
 REPO = Path(os.environ.get('WORLDGPT_DIFFSYNTH', _VENDOR))
-DATASET = Path(os.environ.get('WORLDGPT_DATASET', '/home/nvme02/jm/train_dataset')).resolve()
+DATASET = Path(os.environ.get('WORLDGPT_DATASET', PROJECT / 'train_dataset')).expanduser().resolve()
 WORLD_SOURCE = Path(os.environ.get('WORLDGPT_WORLD_SOURCE', DATASET / 'consistency/static/train'))
 TEXT_TRAIN = Path(os.environ.get('WORLDGPT_TEXT_SOURCE', DATASET / 'sample_576/train'))
 FINGER_TRAIN = Path(os.environ.get('WORLDGPT_FINGER_SOURCE', DATASET / 'finger/sample/train'))

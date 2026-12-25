@@ -15,6 +15,10 @@ import numpy as np
 from PIL import Image
 from scipy.optimize import linear_sum_assignment
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from data_paths import DATASET, ROOT
+
+FINGER_EVAL = DATASET / "finger/sample/eval"
 PROTOCOL_VERSION = "finger-v1.1"
 DEFAULT_MODEL = str(Path(__file__).resolve().parents[3] / "dataset_construction/finger/assets/models/hand_landmarker.task")
 
@@ -253,8 +257,8 @@ def main(metrics):
     parser = argparse.ArgumentParser(description="Finger precision: " + ", ".join(metrics))
     parser.add_argument("--prediction", action="append", required=True, metavar="NAME=PATH_TEMPLATE",
                         help="Repeat for methods; path supports {id}; video or complete PNG frame folder")
-    parser.add_argument("--gt", default="/home/nvme02/jm/train_dataset/finger/sample/eval/grain/{id}.mp4")
-    parser.add_argument("--mask-root", default="/home/nvme02/jm/train_dataset/finger/sample/eval/mask")
+    parser.add_argument("--gt", default=str(FINGER_EVAL / "grain/{id}.mp4"))
+    parser.add_argument("--mask-root", default=str(FINGER_EVAL / "mask"))
     parser.add_argument("--ids", default="0918:1000", help="Inclusive range and/or comma-separated IDs")
     parser.add_argument("--frames", default="10,20,30,40,50,60,70,80", help="Zero-based indices")
     parser.add_argument("--expected-frames", type=int, default=81)
@@ -264,7 +268,7 @@ def main(metrics):
     parser.add_argument("--confidence", type=float, default=0.5)
     parser.add_argument("--mask-match-iou", type=float, default=0.1)
     parser.add_argument("--pck-threshold", type=float, default=0.05)
-    parser.add_argument("--cache-dir", default="/home/nvme02/jm/worldgpt_state/eval/finger_cache")
+    parser.add_argument("--cache-dir", default=str(ROOT / "eval/finger_cache"))
     parser.add_argument("--output", help="New or empty report directory; never overwrite prior reports")
     parser.add_argument("--check-only", action="store_true", help="Decode/check all inputs without metrics")
     args = parser.parse_args()

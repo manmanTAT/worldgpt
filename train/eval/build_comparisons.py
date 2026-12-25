@@ -6,7 +6,7 @@ from PIL import Image,ImageDraw,ImageFont
 import av
 import imageio_ffmpeg
 FFMPEG=Path(imageio_ffmpeg.get_ffmpeg_exe())
-FONT='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+FONT='DejaVuSans.ttf'
 W,H,BAND,FPS,FRAMES=576,320,40,16,81
 TAG='gtfm8L_masked_s1000'
 COLORS={'gt':'#cbd5e1','baseline':'#88baff','new':'#81ebba'}

@@ -7,18 +7,19 @@ import numpy as np
 import torch
 from PIL import Image
 from safetensors.torch import load_file
-from finger_common import sha256, write_json, parse_ids
+from finger_common import FINGER_EVAL, sha256, write_json, parse_ids
+from data_paths import PROJECT, REPO
 
-WEIGHT = "/home/nvme02/jm/models/DiffSynth-Studio/Wan-Series-Converted-Safetensors/Wan2.1_VAE.safetensors"
-_VENDOR = Path(__file__).resolve().parents[2] / "vendor" / "DiffSynth-Studio"
-_REPO = Path(os.environ.get("WORLDGPT_DIFFSYNTH", _VENDOR))
-VAE_CODE = str(_REPO / "diffsynth/models/wan_video_vae.py")
+WEIGHT = str(REPO / "models/DiffSynth-Studio/Wan-Series-Converted-Safetensors/Wan2.1_VAE.safetensors")
+VAE_CODE = str(REPO / "diffsynth/models/wan_video_vae.py")
 
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--ids",required=True)
     p.add_argument("--gpu",type=int,required=True)
     p.add_argument("--root",required=True)
+    p.add_argument("--baseline", default=str(PROJECT / "result/wan_original/finger_eval_1000/{id}.mp4"),
+                   help="Baseline video path template containing {id}")
     args=p.parse_args()
     os.environ["CUDA_VISIBLE_DEVICES"]=str(args.gpu)
     torch.set_num_threads(2)
@@ -44,7 +45,7 @@ def main():
         folder=root/"vae"/clip_id
         meta=folder/"reconstruction.json"
         report=root/"per_clip_reports"/clip_id
-        source=Path("/home/nvme02/jm/train_dataset/finger/sample/eval/grain")/(clip_id+".mp4")
+        source=FINGER_EVAL/"grain"/(clip_id+".mp4")
         try:
             source_hash=sha256(source)
             expected=dict(provenance,source=str(source),source_sha256=source_hash)
@@ -87,7 +88,7 @@ def main():
             else:
                 cmd=[sys.executable,str(Path(__file__).resolve().with_name("finger_evaluate.py")),
                      "--ids",clip_id,
-                     "--prediction","baseline=/home/nvme02/jm/result/wan_original/finger_eval_1000/{id}.mp4",
+                     "--prediction","baseline="+args.baseline,
                      "--prediction","vae="+str(root/"vae"/"{id}"/"frames"),
                      "--cache-dir",str(root/"cache"/f"gpu{args.gpu}"),
                      "--output",str(report)]

@@ -14,7 +14,7 @@ from eval_plan import (
     complete, jobs_for, make_config, outputs_for, prepare_jobs, write_json,
 )
 
-if __name__ == '__main__' and Path(sys.prefix).resolve() != PYTHON.parent.parent.resolve():
+if __name__ == '__main__' and Path(sys.executable).absolute() != PYTHON.absolute():
     os.execv(str(PYTHON), [str(PYTHON), str(Path(__file__).resolve()), *sys.argv[1:]])
 
 from sampling import sample

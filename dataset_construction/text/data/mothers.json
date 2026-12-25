@@ -20,8 +20,6 @@
       ],
       "label": "老李面馆与相邻修车铺",
       "source_id": "0001_0000",
-      "source_host": "tanzhenshan-2",
-      "source_directory": "original_production/sample_576",
       "objects": 744,
       "asset_instances": 53,
       "status": "accepted",
@@ -42,7 +40,7 @@
       "library_group": "scenes/imported",
       "version_policy": "final_only",
       "blend_sha256": "73743b5efc87ec2985c6d3ca6cc535f6eb9523e2bb43e6af0014ee9d670f9713",
-      "source_project_provenance": "original_production/text_realism_20261102"
+      "source_project_provenance": null
     },
     "slots": [
       {
@@ -273,8 +271,6 @@
       ],
       "label": "老周五金修理铺",
       "source_id": "0002_0000",
-      "source_host": "tanzhenshan-2",
-      "source_directory": "original_production/sample_576",
       "objects": 509,
       "asset_instances": 50,
       "status": "accepted",
@@ -295,7 +291,7 @@
       "library_group": "scenes/imported",
       "version_policy": "final_only",
       "blend_sha256": "7e9c6d4dd55e1bd5516e41ec1c366e332d967147925c3ebe69fca8b202929b06",
-      "source_project_provenance": "original_production/hardware_shop_20261102"
+      "source_project_provenance": null
     },
     "slots": [
       {
@@ -446,8 +442,6 @@
       ],
       "label": "街边水果摊",
       "source_id": "0003_0000",
-      "source_host": "tanzhenshan-2",
-      "source_directory": "original_production/sample_576",
       "objects": 690,
       "asset_instances": 246,
       "status": "accepted",
@@ -468,7 +462,7 @@
       "library_group": "scenes/imported",
       "version_policy": "final_only",
       "blend_sha256": "fdc00ef39680efea8808d280d22aadc613cfa78365e75f852c9f8dc06e2c83ff",
-      "source_project_provenance": "original_production/fruit_stall_20261102"
+      "source_project_provenance": null
     },
     "slots": [
       {
@@ -658,8 +652,6 @@
       ],
       "label": "修鞋配钥匙铺",
       "source_id": "0004_0000",
-      "source_host": "tanzhenshan-2",
-      "source_directory": "original_production/sample_576",
       "objects": 999,
       "asset_instances": 45,
       "status": "accepted",
@@ -680,7 +672,7 @@
       "library_group": "scenes/imported",
       "version_policy": "final_only",
       "blend_sha256": "5bc4b38c2f48cda2666ddb6ef0d059aa904bbee257a8d9e4e0de68fdf810935c",
-      "source_project_provenance": "original_production/repair_kiosk_20261102"
+      "source_project_provenance": null
     },
     "slots": [
       {
@@ -828,8 +820,6 @@
         "de4e3ff617aba0a8885dcffdbed7beab54c404d16e5ffb0ccd4137807d6724ed"
       ],
       "objects": 1070,
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/grain_real/candidates",
       "source_id": "0040_0000",
       "source_family": "0040",
       "label": "教室",
@@ -2998,8 +2988,6 @@
         "ddcb0cda55380547e3100b3380386f482a675b98f4cf35c878cbef315fdaa0b5"
       ],
       "objects": 727,
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/sample_576/mom",
       "source_id": "0137_wide",
       "source_family": "0137",
       "layout": "wide",
@@ -3792,8 +3780,6 @@
         "2df3e1c55218c14b778d003c0367b15fb6a29ea1619eb9030410b08d3081d203"
       ],
       "objects": 404,
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/sample_576/mom",
       "source_id": "0137_narrow",
       "source_family": "0137",
       "layout": "narrow",
@@ -14585,9 +14571,6 @@
       "blend": "__WORLDGPT_ROOT__/scene_library/scenes/full_mothers/0003/scene.blend",
       "blend_sha256": "145ae6f1b33dc222bc0038e29a8c770d6c8131d15ab210544836f4e498fa0d29",
       "label": "街边面包坊",
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/grain_real/full_mothers",
-      "source_blend": "/data/text_after/grain_real/full_mothers/0003/feedback_v4/scene.blend",
       "source_blend_sha256": "e25498315938847962574b3339cc9243dd904bb00d680cd67969a71a31c5a1e0",
       "status": "included_by_user",
       "accepted_by_user": true,
@@ -15261,9 +15244,6 @@
       "blend": "__WORLDGPT_ROOT__/scene_library/scenes/full_mothers/0004/scene.blend",
       "blend_sha256": "ad1be733eaf6ebf8af58ee559b92d87df8b4cfed4200be2ecef4acc59ad92df0",
       "label": "街边五金店",
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/grain_real/full_mothers",
-      "source_blend": "/data/text_after/grain_real/full_mothers/0004/feedback_v5/scene.blend",
       "source_blend_sha256": "251ecf7a8b41d0f8906439ab9c06d32a68fe58b8940945f831ceeed57cb7de83",
       "status": "included_by_user",
       "accepted_by_user": true,
@@ -15746,9 +15726,6 @@
       "blend": "__WORLDGPT_ROOT__/scene_library/scenes/full_mothers/0005/scene.blend",
       "blend_sha256": "5db0c0dda6ccda1a0d436328f54239cf2bf080178754c9c460ff2b1a56418e0d",
       "label": "街边理发店",
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/grain_real/full_mothers",
-      "source_blend": "/data/text_after/grain_real/full_mothers/0005/feedback_v3/scene.blend",
       "source_blend_sha256": "1e186223ecc624d8f3fed16db30002468a3f3ca905ca078d230afccc36de8c57",
       "status": "included_by_user",
       "accepted_by_user": true,
@@ -16386,9 +16363,6 @@
       "blend": "__WORLDGPT_ROOT__/scene_library/scenes/full_mothers/0007/scene.blend",
       "blend_sha256": "264786bb940d5d6c7420850008512e7b49737de8276db0d4afa19d11af28547b",
       "label": "公园入口",
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/grain_real/full_mothers",
-      "source_blend": "/data/text_after/grain_real/full_mothers/0007/feedback_v3/scene.blend",
       "source_blend_sha256": "b03f60ba1cd30c2026db471414e344b50a9ddd5dd731948ead3ca0bcab97f69a",
       "status": "included_by_user",
       "accepted_by_user": true,
@@ -16779,9 +16753,6 @@
       "blend": "__WORLDGPT_ROOT__/scene_library/scenes/full_mothers/0132/scene.blend",
       "blend_sha256": "11e24d059a739da245f9304d4f5402e7475e28fbce297ae70c6f0dbe2dce6f98",
       "label": "社区共享菜园",
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/grain_real/full_mothers",
-      "source_blend": "/data/text_after/grain_real/full_mothers/0132/feedback_v3/scene.blend",
       "source_blend_sha256": "301352d33591de9aced314e180882c510956083f771b1c1c75039d1d4241b4d0",
       "status": "included_by_user",
       "accepted_by_user": true,
@@ -17330,9 +17301,6 @@
       "blend": "__WORLDGPT_ROOT__/scene_library/scenes/full_mothers/0146/scene.blend",
       "blend_sha256": "ec5173b362a7268a6932d8c747432ea81f95f859fcde3d2afff996c80deaf83f",
       "label": "社区气象观测角",
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/grain_real/full_mothers",
-      "source_blend": "/data/text_after/grain_real/full_mothers/0146/feedback_v4/scene.blend",
       "source_blend_sha256": "3767e7e3db88bbf2dc33eb25489a7592ce7aa608d44c0c46ba6a5d0b588c2505",
       "status": "included_by_user",
       "accepted_by_user": true,
@@ -17959,9 +17927,6 @@
       "blend": "__WORLDGPT_ROOT__/scene_library/scenes/full_mothers/0001/scene.blend",
       "blend_sha256": "9106389ca7c950cbdf7f47331ac2df72b5fba3112c79199a8abbf1498cb9e7b4",
       "label": "小学门口",
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/grain_real/full_mothers",
-      "source_blend": "/data/text_after/grain_real/full_mothers/0001/texture_rework/scene.blend",
       "source_blend_sha256": "0586b523d642af3eb42d36bb82e71701ce8c89d1d258d85f5ddc2c7b3d21e074",
       "status": "included_by_user",
       "accepted_by_user": true,
@@ -18554,9 +18519,6 @@
       "blend": "__WORLDGPT_ROOT__/scene_library/scenes/full_mothers/0002/scene.blend",
       "blend_sha256": "8fc72496585a86bd267195d6acd591008216925f67934106a6d6d9f4865237a1",
       "label": "城市公交站",
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/grain_real/full_mothers",
-      "source_blend": "/data/text_after/grain_real/full_mothers/0002/texture_rework/scene.blend",
       "source_blend_sha256": "395728e0ac9411ecbf95ffaa5204e0d0189d404fff99fac03f03b4bd1dc33439",
       "status": "included_by_user",
       "accepted_by_user": true,
@@ -19185,9 +19147,6 @@
       "blend": "__WORLDGPT_ROOT__/scene_library/scenes/full_mothers/0009/scene.blend",
       "blend_sha256": "26be5c348279a43b954cfa5ad0a6700da791dd5cc05e5214ea879b08c2c0ced7",
       "label": "社区诊所",
-      "source_host": "chencheng",
-      "source_directory": "/data/text_after/grain_real/full_mothers",
-      "source_blend": "/data/text_after/grain_real/full_mothers/0009/realism_refined/scene.blend",
       "source_blend_sha256": "8fbed7b9140650bbcad5011a158c75e9d2d8666442c6f5090cabefec357adea6",
       "status": "included_by_user",
       "accepted_by_user": true,

@@ -1,21 +1,20 @@
 # Training WorldGPT
 
-Run `train/reproduce.py` from the directory containing `train/`. On the NJ server this is `/home/nvme02/jm`. In a full clone it is the repository root. The training index contains 8,029 world pairs and 13,600 clips. Evaluation uses a separate index. The runner checks the split digest, the complete list of IDs and source paths, and the text-edit peer assignments before training.
+Run `train/reproduce.py` from the repository root with the project environment activated. The training index contains 8,029 world pairs and 13,600 clips. Evaluation uses a separate index. The runner checks the split digest, the complete list of IDs and source paths, and the text-edit peer assignments before training.
 
-## Server environment
+## Environment
 
 ```bash
-cd /home/nvme02/jm
-export WORLDGPT_DATASET=/home/nvme02/jm/train_dataset
-export WORLDGPT_TRAIN_ROOT=/home/nvme02/jm/worldgpt_state
-export WORLDGPT_DIFFSYNTH=/home/nvme02/jm/train/vendor/DiffSynth-Studio
-export WORLDGPT_PYTHON=/home/nvme02/jm/envs/wanfun/bin/python
+export WORLDGPT_DATASET="$PWD/train_dataset"
+export WORLDGPT_TRAIN_ROOT="$PWD/worldgpt_state"
+export WORLDGPT_DIFFSYNTH="$PWD/train/vendor/DiffSynth-Studio"
+export WORLDGPT_PYTHON="$(python -c 'import sys; print(sys.executable)')"
 PY="$WORLDGPT_PYTHON"
 "$PY" train/reproduce.py inspect --deep
 "$PY" train/reproduce.py precompute --dry-run
 ```
 
-The default DiffSynth checkout is `train/vendor/DiffSynth-Studio` relative to the directory containing `train/`. Its files and pretrained weights are excluded from Git. Set `WORLDGPT_DIFFSYNTH` to use a separate checkout. Model runs, evaluation caches and reports live under `WORLDGPT_TRAIN_ROOT` in `runs/`, `eval/` and `reports/`. Keep historical runs separate from the corrected training split. Use absolute paths on other hosts. The server environment includes PyTorch 2.6.0+cu124, safetensors, PyAV, NumPy and Pillow. The pipeline depends on the server's modified DiffSynth-Studio checkout, Wan2.2 Fun A14B Control high and low weights, T5, Wan 2.1 VAE and the tokenizer under its `models/` tree. See [model_paths.py](runtime/model_paths.py) for the layout and [prepare_world.py](offline/prepare_world.py) for the Blender 5.2.1 and library paths. The Blender and production scripts need server-specific assets and tools.
+The default DiffSynth checkout is `train/vendor/DiffSynth-Studio` relative to the directory containing `train/`. Its files and pretrained weights are excluded from Git. Set `WORLDGPT_DIFFSYNTH` to use a separate checkout. Model runs, evaluation caches and reports live under `WORLDGPT_TRAIN_ROOT` in `runs/`, `eval/` and `reports/`. Keep historical runs separate from the corrected training split. The Python entry points default to the active interpreter. The shell wrappers use `python3` unless `WORLDGPT_PYTHON` is set. Follow the [installation guide](../README.md) to install the pinned DiffSynth-Studio checkout and place the base weights, text encoder, VAE and tokenizer under its `models/` directory. See [model_paths.py](runtime/model_paths.py) for the layout and [prepare_world.py](offline/prepare_world.py) for Blender 5.2.1 and asset requirements.
 
 | Native dataset path under WORLDGPT_DATASET | Train | Evaluation |
 | --- | ---: | ---: |
@@ -24,13 +23,13 @@ The default DiffSynth checkout is `train/vendor/DiffSynth-Studio` relative to th
 | `sample_576` | 4,600 | 510 |
 | `finger/sample` | 9,000 | 1,000 |
 
-Each directory contains `train/` and `eval/`. The release ID list was derived from TAR member names. To rebuild it independently, run `"$PY" train/splits.py /path/to/WorldGPT-Dataset --native "$WORLDGPT_DATASET" --output /tmp/new-split.json` with a fresh output path.
+Each directory contains `train/` and `eval/`. The release ID list was derived from TAR member names. To rebuild it independently, run `"$PY" train/splits.py "$PWD/WorldGPT-Dataset" --native "$WORLDGPT_DATASET" --output "$PWD/new-split.json"` with a fresh output path.
 
 ## Prepare a fresh state
 
-The server already has `current/train_index.json`, `current/eval_index.json` and `current/config.json` under `WORLDGPT_TRAIN_ROOT`. Skip setup when reusing this state.
+If `current/train_index.json`, `current/eval_index.json` and `current/config.json` already exist under `WORLDGPT_TRAIN_ROOT`, skip index creation.
 
-On a new host set an unused state root. If importing trusted historical caches, first run `"$PY" train/import_cache.py /path/to/pre_calculate`. It creates hard links for reusable training caches and records exclusions in `import_report.json`. The source and destination must share a filesystem. Removing one file name leaves the other intact. Treat shared files as immutable and replace regenerated files atomically. Keep evaluation maps and slots separate under `$WORLDGPT_TRAIN_ROOT/eval/`. Next run `"$PY" train/reproduce.py index` once. It refuses to overwrite an existing index directory.
+On a new host set an unused state root. If importing trusted historical caches, first run `"$PY" train/import_cache.py "$PWD/pre_calculate"`. It creates hard links for reusable training caches and records exclusions in `import_report.json`. The source and destination must share a filesystem. Removing one file name leaves the other intact. Treat shared files as immutable and replace regenerated files atomically. Keep evaluation maps and slots separate under `$WORLDGPT_TRAIN_ROOT/eval/`. Next run `"$PY" train/reproduce.py index` once. It refuses to overwrite an existing index directory.
 
 ## Prepare caches and train
 
