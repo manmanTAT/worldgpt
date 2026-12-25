@@ -1,0 +1,19 @@
+[paths]
+generated = "outputs"
+final = "../sample"
+blender = "tools/blender-5.2.0-linux-x64/blender"
+ffmpeg = "ffmpeg"
+
+[generation]
+gpus = "auto"
+workers_per_gpu = 12
+max_active = 96
+threads = 2
+gpu_memory_guard = true
+gpu_job_reserve_gib = 4.0
+gpu_headroom_gib = 4.0
+min_free_gib = 60.0
+job_reserve_gib = 2.0
+
+[pipeline]
+final_count_target = 10000

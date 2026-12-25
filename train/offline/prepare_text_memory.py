@@ -18,7 +18,7 @@ EDIT=ROOT/'edit_memory_text'
 
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'runtime'))
-from pair_wan_runtime_aligned import memory_keep,MEMORY_VALIDITY_SCHEMA
+from memory_schema import memory_keep,MEMORY_VALIDITY_SCHEMA
 
 
 PYTHON_GPUS='0,1,2,3,4,5,6,7'

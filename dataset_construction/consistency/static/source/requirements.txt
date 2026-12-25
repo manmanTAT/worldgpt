@@ -1,0 +1,7 @@
+# Python packages used outside Blender's standard library by the archived scripts.
+numpy
+Pillow
+
+# Blender provides bpy, mathutils and bmesh. Use the production Blender build:
+# blender-5.2.1-linux-x64
+

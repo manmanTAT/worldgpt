@@ -1,0 +1,162 @@
+{
+  "consistency/static/train/part-00000.tar": {
+    "size": 4999854080,
+    "files": 3236,
+    "sha256": "0fd9463f930a00f84b6bae9873bac9d575ca5f2a20ac6f6d92f585e23a231459"
+  },
+  "consistency/static/train/part-00001.tar": {
+    "size": 4994508800,
+    "files": 3056,
+    "sha256": "dccb04571d058089cedb6cf14dde10146b7aca7e37db8485847f65be5b10053c"
+  },
+  "consistency/static/train/part-00002.tar": {
+    "size": 4998164480,
+    "files": 2620,
+    "sha256": "130c7b04ef639b7d2e19faa1ff2989024f2cb6bc4252631e43526ed39cd5a871"
+  },
+  "consistency/static/train/part-00003.tar": {
+    "size": 4992512000,
+    "files": 2092,
+    "sha256": "2108c4c01cde3b9026146a3c5889211e1891a9eb308993371c7686015cad0a71"
+  },
+  "consistency/static/train/part-00004.tar": {
+    "size": 4998451200,
+    "files": 2752,
+    "sha256": "3f8fd7a3cfcac57a2e39bd72fb5f351102c78e8b6e5b3f22c429012aef3e70c7"
+  },
+  "consistency/static/train/part-00005.tar": {
+    "size": 4995235840,
+    "files": 3064,
+    "sha256": "8d4af621a8b2085fc8e3c7e5fea9de603d73d60d7a8339c3f0b5551e09360243"
+  },
+  "consistency/static/train/part-00006.tar": {
+    "size": 4995461120,
+    "files": 2476,
+    "sha256": "0b63c890b5b0585a7b20bb2e1ab6dd9d02e2e0edbe4d8b99f21c2e21cf6cb8c5"
+  },
+  "consistency/static/train/part-00007.tar": {
+    "size": 4995502080,
+    "files": 2372,
+    "sha256": "afc7214fa6f8aa7ed6237b3750e6540c7f2a18ea190ce25f90baab040e7e45ac"
+  },
+  "consistency/static/train/part-00008.tar": {
+    "size": 2488698880,
+    "files": 1060,
+    "sha256": "205c74339c6868907c173ce843d75c3168625ea56f82c5edbbc1f94e8bb6a46b"
+  },
+  "consistency/static/eval/part-00000.tar": {
+    "size": 4715069440,
+    "files": 2524,
+    "sha256": "d3aee34e9ce5720f0d94c42854436348afa43227e10699beb09339c2cef7a44b"
+  },
+  "consistency/dynamic/train/part-00000.tar": {
+    "size": 4996648960,
+    "files": 2728,
+    "sha256": "7f8f8b3401d86d8a18418d3e3c1fc0e5dbbf5908ebe34b7886682db3bad60bdc"
+  },
+  "consistency/dynamic/train/part-00001.tar": {
+    "size": 4996966400,
+    "files": 2172,
+    "sha256": "1c1d8fdd37deb2888a9b0e640507df1529dd1659e71531d0a7c8f6c5eeb8c2cc"
+  },
+  "consistency/dynamic/train/part-00002.tar": {
+    "size": 4991057920,
+    "files": 2520,
+    "sha256": "4ff4e96e65fbb7426d0fc2cba861f1de91bd859831c6587c2db37b21d5d50498"
+  },
+  "consistency/dynamic/train/part-00003.tar": {
+    "size": 3444172800,
+    "files": 1968,
+    "sha256": "e1be721b5584909bd6b7931544d3d54eb751a664acb593a5444b5039876b0490"
+  },
+  "consistency/dynamic/eval/part-00000.tar": {
+    "size": 2051225600,
+    "files": 1040,
+    "sha256": "c01516152b42961da91f8253768247ae62986b43047aac1aa03684c9896b7d8e"
+  },
+  "text/train/part-00000.tar": {
+    "size": 3059179520,
+    "files": 9200,
+    "sha256": "6ece8a972c74a3f31804c68794606ec343c40dae9d1c69534d69cbed19d780e6"
+  },
+  "text/eval/part-00000.tar": {
+    "size": 339906560,
+    "files": 1020,
+    "sha256": "76b9fc310683fec4539fbe50ba3395bfe36da2d1e90becaf52c650487897c7b2"
+  },
+  "finger/train/part-00000.tar": {
+    "size": 4999321600,
+    "files": 1486,
+    "sha256": "298df12e44fe12bcec332589e1efed4557c73e70cc334868b52b807edad5bfdd"
+  },
+  "finger/train/part-00001.tar": {
+    "size": 4995942400,
+    "files": 1498,
+    "sha256": "2320bdee7b8683ab506b0c3191a58b2c84f55c40a4185b8cd4e33e1ffab3796e"
+  },
+  "finger/train/part-00002.tar": {
+    "size": 4994560000,
+    "files": 1488,
+    "sha256": "e491f428491fd50dc1dbc06a5d2142b51fe10acbb64d453c181b812c60d77af7"
+  },
+  "finger/train/part-00003.tar": {
+    "size": 4998635520,
+    "files": 1488,
+    "sha256": "9a4b629d85b85131f16e5ad47e71e6810d4c2ebae74e103f4b201e817df8abca"
+  },
+  "finger/train/part-00004.tar": {
+    "size": 4993075200,
+    "files": 1414,
+    "sha256": "a356b3561accac1608932b855eb490db9f1472c78f2af406ff6c30defb4df65d"
+  },
+  "finger/train/part-00005.tar": {
+    "size": 4996608000,
+    "files": 1416,
+    "sha256": "25c8e118fb93c19ba28f85b56368b0b06e94b6c3a98432b19f831be02eaf1f9d"
+  },
+  "finger/train/part-00006.tar": {
+    "size": 4999454720,
+    "files": 1396,
+    "sha256": "68246c4d861ad4bc6403d476f697e555bb6bc4bee748df5469ba4c8da55d5fa3"
+  },
+  "finger/train/part-00007.tar": {
+    "size": 4994232320,
+    "files": 1358,
+    "sha256": "3ef4d910b1da15ba573ecf9054bc1d4c0bf5d293397910b17775244267be9a34"
+  },
+  "finger/train/part-00008.tar": {
+    "size": 4999413760,
+    "files": 1350,
+    "sha256": "b0cc622c76bfb313e795781b801220239c18833e32e110be3a48fceb49b2137d"
+  },
+  "finger/train/part-00009.tar": {
+    "size": 4993136640,
+    "files": 1354,
+    "sha256": "87213fa633b6daf0af1c3055e72ca0bb7820a14d187e8b08b734c00fc56b7148"
+  },
+  "finger/train/part-00010.tar": {
+    "size": 4995082240,
+    "files": 1368,
+    "sha256": "65b50e3eaa5d76d15e6791163c3c19c4bae0d2c2ba919f17a2b69ed48997d393"
+  },
+  "finger/train/part-00011.tar": {
+    "size": 4994887680,
+    "files": 1398,
+    "sha256": "4f82880d40dac86d0e9a78b0765ddb9df96bcbe43df98b57435d1a1313bdafba"
+  },
+  "finger/train/part-00012.tar": {
+    "size": 3305779200,
+    "files": 986,
+    "sha256": "8db7ed80f437a21e5b7362d09147ffc2dd47507cdffcc5591b466822b4b27be3"
+  },
+  "finger/eval/part-00000.tar": {
+    "size": 4996362240,
+    "files": 1480,
+    "sha256": "4d0d64305f3885ac57dab64670b9c904df7bcc00fab1c26f2dd2422715832947"
+  },
+  "finger/eval/part-00001.tar": {
+    "size": 1761341440,
+    "files": 520,
+    "sha256": "cbe903f62cbcedfaaf921e6c22c56a765273c2f6d3d0476d8c75ff2ef973fb1d"
+  }
+}

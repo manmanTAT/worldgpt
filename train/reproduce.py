@@ -1,7 +1,6 @@
-#!/usr/bin/env python3
-"""Reproduce the train-only, six-GPU, 10k-step-per-expert lambda=2 run."""
-
+"""Build the WorldGPT release index, prepare missing caches and launch training."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,125 +8,161 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-TEMPLATE = HERE / 'data/train_10000_lambda2_config.json'
-DEFAULT_ROOT = Path('/home/nvme02/jm/train')
+sys.path.insert(0, str(HERE))
+from data_paths import ROOT, REPO, PYTHON, DATASET
+from splits import NATIVE, compare, validate, require
+from runtime.memory_schema import B_HISTORY_POLICY, has_current_b_history
+
+LOCK = HERE/'data/release.json'
+TEMPLATE = HERE/'data/train_10000_lambda2_config.json'
+RELEASE = '7c911f8701df7921a9b09c9cc568f18ab026d1ec4d733b0d463685542b557e90'
 
 
 def frozen():
-    cfg = json.loads(TEMPLATE.read_text(encoding='utf-8'))
-    worlds, clips = cfg['worlds'], cfg['clips']
-    assert len(worlds) == 6717 and len(clips) == 13600
-    assert all(row['source_split'] == 'train' for row in worlds + clips)
-    assert cfg['training']['steps'] == 10000
-    assert cfg['training']['region_lambda'] == 2.0
-    assert cfg['training']['expected_world_size'] == 3
-    assert len(cfg['training']['allowed_text_edit_ids']) == 4600
+    raw = LOCK.read_bytes().replace(b'\r\n', b'\n')
+    require(hashlib.sha256(raw).hexdigest()==RELEASE, 'release.json differs from the verified TAR member list')
+    groups = json.loads(raw)
+    validate(groups)
+    return groups
+
+
+def records(groups, split):
+    worlds, clips = [], []
+    for kind, names in groups[split].items():
+        base = DATASET/NATIVE[kind]/split
+        if kind in ('static','dynamic'):
+            worlds += [dict(id=n, root=str(base/n), dataset=kind, source_split=split,
+                            has_correspondence=False) for n in names]
+        else:
+            clips += [dict(id=kind+'_'+n, category=kind, source_split=split,
+                           source=str(base/'grain'/(n+'.mp4'))) for n in names]
+    require(len({i['id'] for i in worlds+clips})==len(worlds)+len(clips), 'duplicate cache key')
+    return dict(worlds=worlds,clips=clips)
+
+
+def configuration(groups, output):
+    cfg = json.loads(TEMPLATE.read_text())
+    cfg.update(records(groups,'train'), run=str(output), index=str(output/'train_index.json'),
+               dataset_source_config=str(LOCK), split_sha256=RELEASE,
+               cache_world=str(ROOT/'encoded'), cache_clip=str(ROOT/'encoded_clips'))
+    cfg['training'].update(b_history_policy=B_HISTORY_POLICY,
+                           mem_dir=cfg['cache_world'], edit_dir=str(ROOT/'edit_memory_text'),
+                           slot_dir=str(ROOT/'surface_slots'),
+                           allowed_text_edit_ids=['text_'+x for x in groups['train']['text']])
     return cfg
 
 
-def source_groups(cfg):
-    worlds = {}
-    for row in cfg['worlds']:
-        worlds.setdefault(str(Path(row['root']).parent), set()).add(row['id'])
-    clips = {}
-    for row in cfg['clips']:
-        clips.setdefault((row['category'], str(Path(row['source']).parent.parent)), set()).add(row['id'])
-    if sorted(map(len, worlds.values())) != [1035, 5682]:
-        raise ValueError('Unexpected world source groups')
-    if sorted(map(len, clips.values())) != [4600, 9000]:
-        raise ValueError('Unexpected clip source groups')
-    return worlds, clips
+def guard(cfg):
+    expected = configuration(frozen(), Path(cfg['run']))
+    for key in ('worlds','clips','split_sha256','cache_world','cache_clip','index','dataset_source_config'):
+        require(cfg.get(key)==expected[key], 'not the release training split: '+key)
+    for key in ('allowed_text_edit_ids','edit_dir','mem_dir','slot_dir'):
+        require(cfg['training'].get(key)==expected['training'][key], 'unexpected '+key)
+    disk = json.loads(Path(cfg['index']).read_text())
+    for k in ('worlds','clips'):
+        require(disk[k]==expected[k], 'on-disk training index changed: '+k)
 
 
-def check_sources(cfg):
-    worlds, clips = source_groups(cfg)
-    for path, expected in worlds.items():
-        actual = {p.name for p in Path(path).iterdir() if p.is_dir()}
-        if actual != expected:
-            raise RuntimeError(f'{path}: expected {len(expected)} worlds, found {len(actual)}; '
-                               f'missing={sorted(expected - actual)[:5]}, extra={sorted(actual - expected)[:5]}')
-    for (category, path), expected in clips.items():
-        actual = {category + '_' + p.stem for p in (Path(path) / 'grain').glob('*.mp4')}
-        if actual != expected:
-            raise RuntimeError(f'{path}: expected {len(expected)} clips, found {len(actual)}; '
-                               f'missing={sorted(expected - actual)[:5]}, extra={sorted(actual - expected)[:5]}')
-    print('SOURCE_CHECK_OK worlds=6717 text=4600 finger=9000 train_only=1', flush=True)
-    return worlds, clips
+def dump(dest, value):
+    with dest.open('x',encoding='utf8') as f:
+        json.dump(value,f,indent=2)
+        f.write('\n')
 
 
-def invoke(script, args, env, dry_run=False):
-    command = [sys.executable, '-u', str(HERE / script), *args]
-    if dry_run:
-        command.append('--dry-run')
-    print('STAGE', script, 'DRY_RUN' if dry_run else 'RUN', flush=True)
-    subprocess.run(command, env=env, check=True)
+def install(groups, output, include_eval=False):
+    cfg = configuration(groups,output)
+    output.mkdir(parents=True,exist_ok=False)
+    dump(output/'train_index.json', {k:cfg[k] for k in ('worlds','clips','prompt','negative_prompt')})
+    if include_eval:
+        dump(output/'eval_index.json',records(groups,'eval'))
+    dump(output/'config.json',cfg)
+    guard(cfg)
+    print('Train only:',len(cfg['worlds']), 'worlds and',len(cfg['clips']),'clips',output)
 
 
-def precompute(cfg, env, gpus, dry_run):
-    worlds, clips = check_sources(cfg)
-    for source in worlds:
-        stage_env = dict(env, WORLDGPT_WORLD_SOURCE=source,
-                         WORLDGPT_WORLD_IS_STATIC='1' if '/static/' in source else '0')
-        invoke('offline/prepare_world.py', ['--gpus', gpus], stage_env, dry_run)
-    text_source = next(path for (category, path) in clips if category == 'text')
-    finger_source = next(path for (category, path) in clips if category == 'finger')
-    stage_env = dict(env, WORLDGPT_TEXT_SOURCE=text_source, WORLDGPT_FINGER_SOURCE=finger_source)
-    invoke('offline/encode_clips.py', ['--gpus', gpus], stage_env, dry_run)
-    invoke('offline/prepare_text_memory.py', ['--gpus', gpus], stage_env, dry_run)
-    print('PRECOMPUTE_TRAIN_COMPLETE' if not dry_run else 'PRECOMPUTE_TRAIN_PLAN_COMPLETE', flush=True)
+def pending(groups):
+    todo = {}
+    for kind,names in groups['train'].items():
+        world = kind in ('static','dynamic')
+        cache = ROOT/('encoded' if world else 'encoded_clips')
+        if world:
+            todo[kind] = [name for name in names if not has_current_b_history(cache / (name + '.pt'))]
+        else:
+            todo[kind] = [name for name in names if not (cache / (kind+'_'+name+'.pt')).is_file()]
+    todo['edits']=[n for n in groups['train']['text'] if not (ROOT/'edit_memory_text'/('text_'+n+'.pt')).is_file()]
+    return todo
 
 
-def prepare_run(cfg, root, name):
-    if not name or Path(name).name != name or name in ('.', '..'):
-        raise ValueError('--run must be a new directory name under train/runs')
-    run = root / 'runs' / name
-    if run.exists():
-        raise FileExistsError(f'Run already exists: {run}; choose a new --run')
-    run.mkdir(parents=True)
-    cfg['run'] = str(run)
-    cfg['index'] = str(run / 'train_index.json')
-    cfg['cache_world'] = str(root / 'encoded')
-    cfg['cache_clip'] = str(root / 'encoded_clips')
-    cfg['training']['mem_dir'] = str(root / 'encoded')
-    cfg['training']['slot_dir'] = str(root / 'surface_slots')
-    cfg['training']['edit_dir'] = str(root / 'edit_memory_text')
-    cfg['dataset_source_config'] = str(TEMPLATE)
-    cfg['evaluate_after_training'] = False
-    index = {key: cfg[key] for key in ('worlds', 'clips', 'prompt', 'negative_prompt')}
-    (run / 'train_index.json').write_text(json.dumps(index, indent=2) + '\n', encoding='utf-8')
-    (run / 'config.json').write_text(json.dumps(cfg, indent=2) + '\n', encoding='utf-8')
-    print('RUN_CONFIG_READY', run, flush=True)
-    return run
+def release_plan():
+    groups = frozen()
+    opt = json.loads(TEMPLATE.read_text())['training']
+    return dict(train={k:len(v) for k,v in groups['train'].items()},
+                missing={k:len(v) for k,v in pending(groups).items()},
+                steps=opt['steps'], ranks_per_expert=opt['expected_world_size'],
+                save_every=opt['save_every'], schedule=opt['mix'])
+
+
+def run_script(script, args, **paths):
+    env = dict(os.environ,WORLDGPT_TRAIN_ROOT=str(ROOT),WORLDGPT_DATASET=str(DATASET),
+               WORLDGPT_DIFFSYNTH=str(REPO),WORLDGPT_PYTHON=str(PYTHON))
+    env.update({name:str(path) for name,path in paths.items()})
+    subprocess.run([str(PYTHON),'-B','-u',str(HERE/script),*args],env=env,check=True)
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=('inspect', 'precompute', 'check', 'train'))
-    parser.add_argument('--run', help='new run name for check or train')
-    parser.add_argument('--gpus', default='0,1,2,3,4,5', help='precompute GPU IDs')
-    parser.add_argument('--dry-run', action='store_true', help='plan precompute without writing caches')
-    parser.add_argument('--min-free-mib', type=int, default=60000)
-    args = parser.parse_args()
-    cfg = frozen()
-    if args.stage == 'inspect':
-        check_sources(cfg)
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('stage',choices=['inspect','index','precompute','check','train'])
+    p.add_argument('--gpus',default='0')
+    p.add_argument('--run',help='fresh run name for training')
+    p.add_argument('--deep',action='store_true',help='check duplicate textured videos across splits')
+    p.add_argument('--dry-run',action='store_true',help='list work without launching GPU processes')
+    p.add_argument('--min-free-mib',type=int,default=60000)
+    p.add_argument('--only',choices=['static','dynamic','edits','clips'])
+    a=p.parse_args()
+    groups=frozen()
+    compare(groups,DATASET,a.deep)
+    todo=pending(groups)
+    counts={k:len(v) for k,v in todo.items()}
+    print('Missing or outdated caches:',counts,flush=True)
+    if a.dry_run or a.stage=='inspect':
         return
-    root = Path(os.environ.get('WORLDGPT_TRAIN_ROOT', DEFAULT_ROOT)).resolve()
-    env = dict(os.environ, WORLDGPT_TRAIN_ROOT=str(root))
-    if args.stage == 'precompute':
-        precompute(cfg, env, args.gpus, args.dry_run)
+    current=ROOT/'current'
+    if a.stage=='index':
+        install(groups,current,include_eval=True)
         return
-    if args.dry_run:
-        parser.error('--dry-run applies only to precompute')
-    if not args.run:
-        parser.error('--run is required for check and train')
-    check_sources(cfg)
-    run = prepare_run(cfg, root, args.run)
-    invoke('trainer.py', ['--stage', 'validate', '--run', str(run)], env)
-    if args.stage == 'train':
-        invoke('trainer.py', ['--run', str(run), '--world-size', '3',
-                              '--min-free-mib', str(args.min_free_mib)], env)
+    if a.stage=='precompute':
+        ops=['--gpus',a.gpus]
+        for kind in ('dynamic','static'):
+            if todo[kind] and a.only in (None,kind):
+                for i in range(0,len(todo[kind]),256):
+                    run_script('offline/prepare_world.py',todo[kind][i:i+256]+ops,
+                               WORLDGPT_WORLD_SOURCE=DATASET/NATIVE[kind]/'train',
+                               WORLDGPT_WORLD_IS_STATIC=int(kind=='static'))
+        paths=dict(WORLDGPT_TEXT_SOURCE=DATASET/NATIVE['text']/'train',
+                   WORLDGPT_FINGER_SOURCE=DATASET/NATIVE['finger']/'train')
+        if (todo['text'] or todo['finger']) and a.only in (None,'clips'):
+            run_script('offline/encode_clips.py',ops,**paths)
+        if todo['edits'] and a.only in (None,'edits'):
+            run_script('offline/prepare_text_memory.py',ops,**paths)
+        outstanding={k:len(v) for k,v in pending(groups).items() if v}
+        if outstanding and not a.only:
+            raise RuntimeError(f'incomplete caches: {outstanding}')
+        print('Outstanding:',outstanding)
+        return
+    if any(counts.values()):
+        raise SystemExit('Precompute missing or outdated caches first. No training run created.')
+    if not current.exists():
+        install(groups,current,include_eval=True)
+    guard(json.loads((current/'config.json').read_text()))
+    run_script('trainer.py',['--stage','validate','--run',str(current)])
+    if a.stage=='check':
+        return
+    if not a.run or Path(a.run).name!=a.run or a.run.startswith('.'):
+        p.error('train requires a new --run name')
+    out=ROOT/'runs'/a.run
+    install(groups,out)
+    run_script('trainer.py',['--run',str(out),'--world-size','3','--min-free-mib',str(a.min_free_mib)])
 
 
-if __name__ == '__main__':
+if __name__=='__main__':
     main()

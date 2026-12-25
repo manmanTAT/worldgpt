@@ -368,7 +368,10 @@ def blender_export():
  assert root.parent == TEMP_ROOT.resolve() and root.name.startswith("pair_") and (root/"geometry").is_dir()
  assert output.parent==root/'geometry' and output.name=='gpu_scene.pending.npz'
  if output.exists():raise RuntimeError('Pending cache already exists; inspect rather than overwrite')
+ sys.path.insert(0, str(CONSTRUCTION / "common/tools"))
+ from blender_paths import remap_loaded_assets
  bpy.ops.wm.open_mainfile(filepath=str(root/'geometry/scene.blend'),load_ui=False,use_scripts=False)
+ remap_loaded_assets()
  W,H,count,first=576,320,81,1
  expected=np.load(root/'geometry/cameras.npz',allow_pickle=False)
  assert np.array_equal(expected['frame_numbers'],np.arange(1,82))
@@ -502,9 +505,11 @@ OUTPUT = ROOT / "encoded"
 SLOTS = ROOT / "surface_slots"
 TEMP_ROOT = Path("/dev/shm/worldgpt_offline")
 COUNT, WIDTH, HEIGHT = 81, 576, 320
-BLENDER = Path("/home/nvme01/gjl/anchor81_3500_v2511/tools/blender-5.2.1-linux-x64/blender")
-BLENDER_LIB = Path("/home/nvme01/gjl/anchor81_3500_v2511/tools/sysroot/usr/lib/x86_64-linux-gnu")
-BLENDER_COMPAT = Path("/home/nvme01/gjl/anchor81_3500_v2511/tools/node_compat_v2511_driver")
+CONSTRUCTION = Path(__file__).resolve().parents[2] / "dataset_construction"
+LOCAL_CONFIG = CONSTRUCTION / "common/build.local.json"
+TOOLS = json.loads(LOCAL_CONFIG.read_text(encoding="utf8")) if LOCAL_CONFIG.is_file() else {}
+BLENDER = CONSTRUCTION / TOOLS.get("blender", "runtime/blender-5.2.1-linux-x64/blender")
+BLENDER_LIBS = [str(CONSTRUCTION / folder) for folder in TOOLS.get("blender_library_dirs", ["runtime/lib"])]
 
 
 
@@ -636,7 +641,9 @@ def export_scene(workspace, blend, camera_archive):
     if not BLENDER.is_file():
         raise FileNotFoundError(BLENDER)
     environment = os.environ.copy()
-    environment["LD_LIBRARY_PATH"] = ":".join((str(BLENDER_LIB), str(BLENDER_COMPAT), environment.get("LD_LIBRARY_PATH", "")))
+    environment["LD_LIBRARY_PATH"] = os.pathsep.join(
+        path for path in [*BLENDER_LIBS, environment.get("LD_LIBRARY_PATH")] if path
+    )
     command = [
         str(BLENDER), "-b", "-t", "2", "--factory-startup",
         "--disable-autoexec", "--python-exit-code", "1",
@@ -759,10 +766,10 @@ def compute_maps(args, route_a, route_b, device):
             continue
         surface = surface_coordinates(route_b, target_frame, points, flat_indices)
         # Search source frames in chronological order. First visible match wins.
-        # B includes the current frame to match the existing training cache.
+        # B only searches strictly earlier frames. The first frame has no B history.
         for key, source, source_frames in (
             ("A", route_a, range(args.frames)),
-            ("B", route_b, range(target_frame + 1)),
+            ("B", route_b, range(target_frame)),
         ):
             best_frame = torch.full((count,), -1, dtype=torch.long, device=device)
             best_xy = torch.zeros((count, 2), dtype=torch.float64, device=device)
@@ -947,13 +954,14 @@ def render_frame(white, colors, source, coordinates, limit):
     return output, count
 
 
-def memory_video(white, colors, source, coordinates, limit):
+def memory_video(white, colors, source, coordinates, limit, *, past_only=False):
     """Keep the old uint8 quantization; PNG would be a lossless round trip."""
     frames = []
     pixels = 0
     for i, image in enumerate(white):
         array = np.asarray(image, dtype=np.uint8)
-        rendered, count = render_frame(array, colors, source[i], coordinates[i], limit)
+        source_limit = min(limit, i) if past_only else limit
+        rendered, count = render_frame(array, colors, source[i], coordinates[i], source_limit)
         frames.append(Image.fromarray(rendered))
         pixels += count
     return frames, pixels / (COUNT * HEIGHT * WIDTH)
@@ -971,7 +979,7 @@ def encode_world(module, world, maps, output=OUTPUT, geometry_inputs=None):
     grain = read_images(root / "B/render_B_color")
     white = read_images(root / "B/render_B_white")
     a_colors = load_colors(world, "A", COUNT)
-    b_colors = np.stack([np.asarray(image, dtype=np.uint8) for image in grain[:41]])
+    b_colors = np.stack([np.asarray(image, dtype=np.uint8) for image in grain[:B_HISTORY_FRAMES]])
     pipe = module.pipe
     coverage = {}
     with torch.inference_mode():
@@ -985,10 +993,11 @@ def encode_world(module, world, maps, output=OUTPUT, geometry_inputs=None):
         memories = {}
         for kind, colors, route, limit in (
             ("cross", a_colors, "A", COUNT),
-            ("k41", b_colors, "B", 41),
+            ("k41", b_colors, "B", B_HISTORY_FRAMES),
         ):
             frames, coverage[kind] = memory_video(
-                white, colors, maps[route + "_src"], maps[route + "_xy"], limit
+                white, colors, maps[route + "_src"], maps[route + "_xy"], limit,
+                past_only=route == "B",
             )
             encoded = pipe.vae.encode(
                 pipe.preprocess_video(frames), device="cuda", tiled=True
@@ -1006,12 +1015,14 @@ def encode_world(module, world, maps, output=OUTPUT, geometry_inputs=None):
         raise ValueError(f"{world}: memory latent shape")
     result = dict(
         shared=shared, pos=positive, cross=memories["cross"], k41=memories["k41"],
+        memory_keep=world_memory_keep(maps),
         meta=dict(
             schema=SCHEMA, world=world, prompt=PROMPT, source=str(root),
             correspondence="in_memory", correspondence_sha256=maps_sha256(maps),
             memory_render="in_memory", memory_png_saved=False,
             intermediates_saved=False, geometry_inputs=geometry_inputs,
             cross_valid=coverage["cross"], k41_valid=coverage["k41"],
+            memory_validity_schema=MEMORY_VALIDITY_SCHEMA, b_history_policy=B_HISTORY_POLICY,
             five_visual_inputs=["B_color", "B_white", "B_first_frame", "cross", "k41"],
         )
     )
@@ -1124,27 +1135,58 @@ def save_json(path, value):
 
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"runtime"))
-from pair_wan_runtime_aligned import memory_keep,MEMORY_VALIDITY_SCHEMA
+from memory_schema import B_HISTORY_FRAMES, B_HISTORY_POLICY, MEMORY_VALIDITY_SCHEMA, b_history_valid, memory_keep
 
 def has_memory_validity(path):
     if not path.is_file():return False
     cached=torch.load(path,map_location="cpu",weights_only=True,mmap=True)
-    return cached.get("meta",{}).get("memory_validity_schema")==MEMORY_VALIDITY_SCHEMA and all(
+    meta = cached.get("meta", {})
+    return (meta.get("memory_validity_schema") == MEMORY_VALIDITY_SCHEMA
+            and meta.get("b_history_policy") == B_HISTORY_POLICY
+            and all(
         isinstance(cached.get("memory_keep",{}).get(k),torch.Tensor) and
         tuple(cached["memory_keep"][k].shape)==(21,20,36) and cached["memory_keep"][k].dtype==torch.bool
-        for k in ("cross","k41"))
+        for k in ("cross", "k41")))
 
-def save_memory_validity(path,maps):
-    cached=torch.load(path,map_location="cpu",weights_only=True)
-    cached["memory_keep"]={
-        "cross":memory_keep(maps["A_src"]>=0),
-        "k41":memory_keep((maps["B_src"]>=0)&(maps["B_src"]<41))}
-    cached["meta"]["memory_validity_schema"]=MEMORY_VALIDITY_SCHEMA
-    tmp=path.with_name("."+path.stem+".validity.pending.pt")
+
+def world_memory_keep(maps):
+    source = maps["B_src"]
+    targets = np.arange(source.shape[0])[:, None, None]
+    return {
+        "cross": memory_keep(maps["A_src"] >= 0),
+        "k41": memory_keep(b_history_valid(source, targets)),
+    }
+
+
+def refresh_b_history(module, path, world, maps):
+    """Re-encode only B history and atomically replace the old cache."""
+    cached = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+    white = read_images(SOURCE / world / "B/render_B_white")
+    colors = load_colors(world, "B", B_HISTORY_FRAMES)
+    frames, coverage = memory_video(
+        white, colors, maps["B_src"], maps["B_xy"], B_HISTORY_FRAMES, past_only=True,
+    )
+    pipe = module.pipe
+    with torch.inference_mode():
+        encoded = pipe.vae.encode(pipe.preprocess_video(frames), device="cuda", tiled=True)
+    cached["k41"] = encoded[0].to(torch.bfloat16).cpu()
+    if tuple(cached["k41"].shape) != (16, 21, 40, 72):
+        raise ValueError(f"{world}: B-history latent shape mismatch")
+    keep = world_memory_keep(maps)
+    if cached["meta"].get("memory_validity_schema") == MEMORY_VALIDITY_SCHEMA:
+        old_cross = cached.get("memory_keep", {}).get("cross")
+        if isinstance(old_cross, torch.Tensor) and old_cross.dtype == torch.bool and old_cross.shape == (21, 20, 36):
+            keep["cross"] = old_cross
+    cached["memory_keep"] = keep
+    cached["meta"].update(k41_valid=coverage, memory_validity_schema=MEMORY_VALIDITY_SCHEMA,
+                          b_history_policy=B_HISTORY_POLICY)
+    pending = path.with_name(f".{path.stem}.{os.getpid()}.history.pending.pt")
     try:
-        torch.save(cached,tmp);tmp.replace(path)
-    finally:tmp.unlink(missing_ok=True)
-    print("MEMORY_VALIDITY_READY",path.name,{k:int(v.sum()) for k,v in cached["memory_keep"].items()},flush=True)
+        torch.save(cached, pending)
+        pending.replace(path)
+    finally:
+        pending.unlink(missing_ok=True)
+    print("STRICT_B_HISTORY_READY", world, flush=True)
 
 def save_pixel_maps(path, maps):
     """Publish the four arrays consumed by CROSS and K41 sampling."""
@@ -1189,8 +1231,8 @@ def process_world(world, module, output, slot_dir, map_dir=None):
                 metadata = load_geometry_meta(cache)
                 geometry_inputs = dict(blend_sha256=metadata["blend_sha256"],
                                        camera_archive_sha256=metadata["camera_archive_sha256"])
-                # Never attach new dynamic validity to an already encoded static-only memory.
-                # Existing completed caches are reused above and are not migrated implicitly.
+                # Keep the original geometry policy when refreshing an existing cache.
+                # This preserves the geometry assumptions of its unchanged CROSS latent.
                 dynamic_memory = not target.exists()
                 if target.exists():
                     existing = torch.load(target, map_location='cpu', weights_only=True, mmap=True)
@@ -1214,18 +1256,20 @@ def process_world(world, module, output, slot_dir, map_dir=None):
                     raw_maps = routes = None
                     gc.collect()
                     torch.cuda.empty_cache()
-                    if not target.exists():
-                        stage = "encode"
-                        if module is None:
-                            module = make_module()
+                    stage = "encode"
+                    if module is None:
+                        module = make_module()
+                    if target.exists():
+                        refresh_b_history(module, target, world, maps)
+                    else:
                         encode_world(module, world, maps, output, geometry_inputs)
-                    stage = "memory_validity"
-                    save_memory_validity(target,maps)
                 check_existing(target, world)
                 check_slots(slot)
                 if maps is not None:
                     destination = Path(map_dir) if map_dir is not None else ROOT / "pixel_maps"
-                    save_pixel_maps(destination / (world + ".npz"), maps)
+                    map_path = destination / (world + ".npz")
+                    if not map_path.exists():
+                        save_pixel_maps(map_path, maps)
                     maps = None
             finally:
                 # Preserve useful Blender diagnostics, not its intermediate assets.
@@ -1323,7 +1367,7 @@ def main():
     if not BLENDER.is_file():
         parser.error("missing Blender binary: " + str(BLENDER))
     # Check model files before starting a queue; missing software is not a bad world.
-    if any(not (args.output_dir / (w + ".pt")).is_file() for w in pending):
+    if any(not has_memory_validity(args.output_dir / (w + ".pt")) for w in pending):
         model_paths()
     (ROOT / "logs").mkdir(parents=True, exist_ok=True)
     (ROOT / "reports").mkdir(parents=True, exist_ok=True)

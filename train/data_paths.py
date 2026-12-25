@@ -4,12 +4,14 @@ import json
 import math
 import os
 
-ROOT = Path(os.environ.get('WORLDGPT_TRAIN_ROOT', '/home/nvme02/jm/train'))
+ROOT = Path(os.environ.get('WORLDGPT_TRAIN_ROOT', '/home/nvme02/jm/worldgpt_state'))
 PYTHON = Path(os.environ.get('WORLDGPT_PYTHON', '/home/nvme02/jm/envs/wanfun/bin/python'))
-REPO = Path(os.environ.get('WORLDGPT_DIFFSYNTH', '/home/nvme02/jm/DiffSynth-Studio'))
-WORLD_SOURCE = Path(os.environ.get('WORLDGPT_WORLD_SOURCE', '/home/nvme02/jm/train_dataset/consistency/static/train'))
-TEXT_TRAIN = Path(os.environ.get('WORLDGPT_TEXT_SOURCE', '/home/nvme02/jm/train_dataset/sample_576/train'))
-FINGER_TRAIN = Path(os.environ.get('WORLDGPT_FINGER_SOURCE', '/home/nvme02/jm/train_dataset/finger/sample/train'))
+_VENDOR = Path(__file__).resolve().parent / 'vendor' / 'DiffSynth-Studio'
+REPO = Path(os.environ.get('WORLDGPT_DIFFSYNTH', _VENDOR))
+DATASET = Path(os.environ.get('WORLDGPT_DATASET', '/home/nvme02/jm/train_dataset')).resolve()
+WORLD_SOURCE = Path(os.environ.get('WORLDGPT_WORLD_SOURCE', DATASET / 'consistency/static/train'))
+TEXT_TRAIN = Path(os.environ.get('WORLDGPT_TEXT_SOURCE', DATASET / 'sample_576/train'))
+FINGER_TRAIN = Path(os.environ.get('WORLDGPT_FINGER_SOURCE', DATASET / 'finger/sample/train'))
 # Keep historical exclusions intact, without applying them to a new source set.
 WORLD_FAILURES = ROOT / 'reports/precompute_failed_world_pilot_20261101.json'
 FRAME_NAMES = {f'{frame:04d}.png' for frame in range(1, 82)}

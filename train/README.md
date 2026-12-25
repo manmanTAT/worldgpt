@@ -1,35 +1,54 @@
-# WorldGPT training: train-only, 10,000 steps, λ=2
+# Training WorldGPT
 
-This directory contains the six-GPU training code and the frozen **train-only** sample list. The command sequence is:
+Run `train/reproduce.py` from the directory containing `train/`. On the NJ server this is `/home/nvme02/jm`. In a full clone it is the repository root. The training index contains 8,029 world pairs and 13,600 clips. Evaluation uses a separate index. The runner checks the split digest, the complete list of IDs and source paths, and the text-edit peer assignments before training.
+
+## Server environment
 
 ```bash
-cd worldgpt/train
-PY=/home/nvme02/jm/envs/wanfun/bin/python
-$PY reproduce.py inspect
-$PY reproduce.py precompute --gpus 0,1,2,3,4,5
-$PY reproduce.py train --run lambda2_train_only_10000
+cd /home/nvme02/jm
+export WORLDGPT_DATASET=/home/nvme02/jm/train_dataset
+export WORLDGPT_TRAIN_ROOT=/home/nvme02/jm/worldgpt_state
+export WORLDGPT_DIFFSYNTH=/home/nvme02/jm/train/vendor/DiffSynth-Studio
+export WORLDGPT_PYTHON=/home/nvme02/jm/envs/wanfun/bin/python
+PY="$WORLDGPT_PYTHON"
+"$PY" train/reproduce.py inspect --deep
+"$PY" train/reproduce.py precompute --dry-run
 ```
 
-`precompute` resumes existing caches under `/home/nvme02/jm/train`; it reads only the train source directories. To preview pending work, run `$PY reproduce.py precompute --dry-run`. `train` first validates all required caches, then launches high on GPUs 0–2 and low on GPUs 3–5. Each expert trains **10,000 optimizer steps**, with `region_lambda=2.0`, three DDP ranks, learning rate `1e-4`, LoRA rank 16, seed 42, and checkpoints every 1,000 steps. Output goes to `/home/nvme02/jm/train/runs/lambda2_train_only_10000`. Choose a new `--run` name for every run; existing training output is never overwritten. The launcher waits until each of the six cards has at least 60,000 MiB free; use `--min-free-mib` to adjust this threshold.
+The default DiffSynth checkout is `train/vendor/DiffSynth-Studio` relative to the directory containing `train/`. Its files and pretrained weights are excluded from Git. Set `WORLDGPT_DIFFSYNTH` to use a separate checkout. Model runs, evaluation caches and reports live under `WORLDGPT_TRAIN_ROOT` in `runs/`, `eval/` and `reports/`. Keep historical runs separate from the corrected training split. Use absolute paths on other hosts. The server environment includes PyTorch 2.6.0+cu124, safetensors, PyAV, NumPy and Pillow. The pipeline depends on the server's modified DiffSynth-Studio checkout, Wan2.2 Fun A14B Control high and low weights, T5, Wan 2.1 VAE and the tokenizer under its `models/` tree. See [model_paths.py](runtime/model_paths.py) for the layout and [prepare_world.py](offline/prepare_world.py) for the Blender 5.2.1 and library paths. The Blender and production scripts need server-specific assets and tools.
 
-For dynamic worlds alone, `$PY offline/run_dynamic_precompute.py --dry-run` checks the frozen 1,035 train IDs at their real path. Omit `--dry-run` to prepare missing caches. This command does not include the 115 dynamic eval worlds.
+| Native dataset path under WORLDGPT_DATASET | Train | Evaluation |
+| --- | ---: | ---: |
+| `consistency/static` | 5,682 | 631 |
+| `consistency/dynamic` | 2,347 | 260 |
+| `sample_576` | 4,600 | 510 |
+| `finger/sample` | 9,000 | 1,000 |
 
-## Data used
+Each directory contains `train/` and `eval/`. The release ID list was derived from TAR member names. To rebuild it independently, run `"$PY" train/splits.py /path/to/WorldGPT-Dataset --native "$WORLDGPT_DATASET" --output /tmp/new-split.json` with a fresh output path.
 
-| Category | Train source | Samples |
-| --- | --- | ---: |
-| Static worlds | `/home/nvme02/jm/train_dataset/consistency/static/train` | 5,682 |
-| Dynamic worlds | `/home/nvme02/jm/train_dataset/consistency/dynamic/train` | 1,035 |
-| Text clips | `/home/nvme02/jm/train_dataset/sample_576/train` | 4,600 |
-| Finger clips | `/home/nvme02/jm/train_dataset/finger/sample/train` | 9,000 |
+## Prepare a fresh state
 
-The complete IDs, source paths, text-edit eligibility, and model settings are frozen in [`data/train_10000_lambda2_config.json`](data/train_10000_lambda2_config.json). `reproduce.py` checks the source IDs before precomputing or training. It does not use any eval samples.
+The server already has `current/train_index.json`, `current/eval_index.json` and `current/config.json` under `WORLDGPT_TRAIN_ROOT`. Skip setup when reusing this state.
 
-## Runtime requirements
+On a new host set an unused state root. If importing trusted historical caches, first run `"$PY" train/import_cache.py /path/to/pre_calculate`. It creates hard links for reusable training caches and records exclusions in `import_report.json`. The source and destination must share a filesystem. Removing one file name leaves the other intact. Treat shared files as immutable and replace regenerated files atomically. Keep evaluation maps and slots separate under `$WORLDGPT_TRAIN_ROOT/eval/`. Next run `"$PY" train/reproduce.py index` once. It refuses to overwrite an existing index directory.
 
-- Linux, six 80 GiB NVIDIA GPUs with CUDA, Python environment `/home/nvme02/jm/envs/wanfun/bin/python` (observed: PyTorch `2.6.0+cu124`, safetensors `0.8.0`, PyAV `18.1.0`, NumPy `2.4.6`).
-- DiffSynth-Studio at `/home/nvme02/jm/DiffSynth-Studio`, server checkout commit `974cfa37f27ac55eba3b6d10efa21f876900572d`, plus its Wan 2.2 Fun A14B Control high/low weights, Wan T5, Wan 2.1 VAE, and tokenizer under that checkout's `models/` tree. The server checkout has local changes, so a clean upstream clone at that commit has **not** been established as equivalent. Keep the existing server checkout for this recipe.
-- Blender at `/home/nvme01/gjl/anchor81_3500_v2511/tools/blender-5.2.1-linux-x64/blender` for world precomputation.
-- `WORLDGPT_TRAIN_ROOT`, `WORLDGPT_PYTHON`, and `WORLDGPT_DIFFSYNTH` may override the default train cache root, Python, and DiffSynth checkout. The frozen source paths still refer to the server dataset layout above.
+## Prepare caches and train
 
-The repository contains source code and frozen metadata, not the 20,317 training scenes/clips, encoded caches, pretrained model weights, or trained LoRA checkpoints. Existing server caches make the precompute stage resumable. A fresh machine needs those assets before it can train.
+B-history uses the earliest valid source frame among the first 41 frames of B with
+source index strictly below the target index. Old world caches are reported as
+outdated. Run precomputation to re-encode their B-history latents before starting
+a new training run. Existing target, control, and CROSS latents are preserved
+during this migration. Existing evaluation maps can be reused because sampling
+filters their B source indices before rendering and token masking.
+
+Run GPU commands only on allocated devices. The following example uses GPU 0 for preprocessing. Select `--only dynamic`, `--only static`, `--only clips` or `--only edits` to prepare one group at a time.
+
+```bash
+"$PY" train/reproduce.py precompute --gpus 0
+"$PY" train/reproduce.py check
+"$PY" train/reproduce.py train --run release_10000
+```
+
+The launcher requires all training caches. Text edits must use another training variant of the same scene. Each invocation needs a fresh run name. The high and low experts each run 10,000 optimizer steps on three ranks, using GPUs 0–2 and 3–5 respectively. Each step uses a world pair, a text clip and a hand clip. The launcher waits for 60,000 MiB free per device by default. The recipe starts from base weights with fresh rank-16 LoRA, seed 42, learning rate 0.0001, region weight 2 and checkpoints every 1,000 steps.
+
+See [the configuration template](data/train_10000_lambda2_config.json) and [release IDs](data/release.json). Runs are written to `$WORLDGPT_TRAIN_ROOT/runs/`. A historical mixed checkpoint should never initialize this clean training run.

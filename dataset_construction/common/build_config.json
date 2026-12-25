@@ -1,0 +1,14 @@
+{
+  "scene_library": "text/scene_library",
+  "static_assets": "consistency/static/assets",
+  "dynamic_assets": "consistency/dynamic/assets",
+  "native_dataset": "",
+  "blender": "blender",
+  "ffmpeg": "ffmpeg",
+  "blender_python_deps": "",
+  "blender_library_dirs": [],
+  "finger_python": "",
+  "finger_python_deps": "",
+  "finger_blender": "",
+  "asset_remap": {}
+}
