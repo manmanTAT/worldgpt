@@ -2,19 +2,38 @@
 
 Run `train/reproduce.py` from the repository root with the project environment activated. The training index contains 8,029 world pairs and 13,600 clips. Evaluation uses a separate index. The runner checks the split digest, the complete list of IDs and source paths, and the text-edit peer assignments before training.
 
+## Training setup
+
+Complete the [quick start installation](../README.md#1-install-dependencies) and download the base weights first. Training and precomputation also need the DiffSynth-Studio example scripts. Fetch the same revision as `requirements.txt` into the directory that already holds the base weights.
+
+```bash
+export WORLDGPT_DIFFSYNTH="${WORLDGPT_DIFFSYNTH:-$PWD/train/vendor/DiffSynth-Studio}"
+DIFFSYNTH_REV=974cfa37f27ac55eba3b6d10efa21f876900572d
+git init "$WORLDGPT_DIFFSYNTH"
+git -C "$WORLDGPT_DIFFSYNTH" fetch --depth 1 https://github.com/modelscope/DiffSynth-Studio.git "$DIFFSYNTH_REV"
+git -C "$WORLDGPT_DIFFSYNTH" checkout --detach "$DIFFSYNTH_REV"
+```
+
+Geometry precomputation also requires the CUDA 12.4 toolkit (`nvcc`), a C++ compiler, and nvdiffrast. [nvdiffrast installation guide](https://github.com/NVlabs/nvdiffrast/tree/v0.4.0)
+
+```bash
+pip install setuptools wheel ninja
+pip install --no-build-isolation "git+https://github.com/NVlabs/nvdiffrast.git@v0.4.0"
+```
+
 ## Environment
 
 ```bash
 export WORLDGPT_DATASET="$PWD/train_dataset"
 export WORLDGPT_TRAIN_ROOT="$PWD/worldgpt_state"
-export WORLDGPT_DIFFSYNTH="$PWD/train/vendor/DiffSynth-Studio"
+export WORLDGPT_DIFFSYNTH="${WORLDGPT_DIFFSYNTH:-$PWD/train/vendor/DiffSynth-Studio}"
 export WORLDGPT_PYTHON="$(python -c 'import sys; print(sys.executable)')"
 PY="$WORLDGPT_PYTHON"
 "$PY" train/reproduce.py inspect --deep
 "$PY" train/reproduce.py precompute --dry-run
 ```
 
-The default DiffSynth checkout is `train/vendor/DiffSynth-Studio` relative to the directory containing `train/`. Its files and pretrained weights are excluded from Git. Set `WORLDGPT_DIFFSYNTH` to use a separate checkout. Model runs, evaluation caches and reports live under `WORLDGPT_TRAIN_ROOT` in `runs/`, `eval/` and `reports/`. Keep historical runs separate from the corrected training split. The Python entry points default to the active interpreter. The shell wrappers use `python3` unless `WORLDGPT_PYTHON` is set. Follow the [installation guide](../README.md) to install the pinned DiffSynth-Studio checkout and place the base weights, text encoder, VAE and tokenizer under its `models/` directory. See [model_paths.py](runtime/model_paths.py) for the layout and [prepare_world.py](offline/prepare_world.py) for Blender 5.2.1 and asset requirements.
+The default DiffSynth checkout is `train/vendor/DiffSynth-Studio` relative to the repository root. Its files and pretrained weights are excluded from Git. Set `WORLDGPT_DIFFSYNTH` to use a separate checkout. Model runs, evaluation caches and reports live under `WORLDGPT_TRAIN_ROOT` in `runs/`, `eval/` and `reports/`. Keep historical runs separate from the corrected training split. The Python entry points default to the active interpreter. The shell wrappers use `python3` unless `WORLDGPT_PYTHON` is set. See [model_paths.py](runtime/model_paths.py) for the weight layout and [prepare_world.py](offline/prepare_world.py) for Blender 5.2.1 and asset requirements.
 
 | Native dataset path under WORLDGPT_DATASET | Train | Evaluation |
 | --- | ---: | ---: |

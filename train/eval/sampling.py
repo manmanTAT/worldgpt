@@ -74,6 +74,26 @@ def video(path):
     return frames
 
 
+def world_inputs(world, route):
+    """Read native renders or the paired MP4s from the public release."""
+    directory = world / route
+    white_frames = directory / f'render_{route}_white'
+    control = video(white_frames if white_frames.is_dir() else directory / f'{route}_white.mp4')
+    color_frame = directory / f'render_{route}_color' / '0001.png'
+    if color_frame.is_file():
+        from PIL import Image
+        with Image.open(color_frame) as image:
+            return control, image.convert('RGB')
+
+    import av
+    color_video = directory / f'{route}_color.mp4'
+    with av.open(str(color_video)) as stream:
+        frame = next(stream.decode(video=0), None)
+        if frame is None or (frame.width, frame.height) != control[0].size:
+            raise ValueError(f'Expected a 576x320 reference frame in {color_video}')
+        return control, frame.to_image().convert('RGB')
+
+
 def render_memory(white, source_frames, src, xy, limit=None):
     # Same bilinear color lookup and float16 map coordinates as the completed benchmark.
     import torch
@@ -131,9 +151,7 @@ def generate_world(pipe, cfg, info, model, world, route, mode, history_dir, outp
     import pair_wan_runtime_surf as surface
     started = time.monotonic()
     world = Path(world)
-    control = video(world / route / f'render_{route}_white')
-    from PIL import Image
-    reference = Image.open(world / route / f'render_{route}_color/0001.png').convert('RGB')
+    control, reference = world_inputs(world, route)
     history, keep = None, None
     if mode in ('cross', 'k41'):
         with np.load(Path(cfg['maps']) / (world.name + '.npz')) as maps:
@@ -207,14 +225,12 @@ def generate_sms(pipe, cfg, info, world_id, output):
         return
     import numpy as np
     import torch
-    from PIL import Image
     import pair_wan_runtime_aligned as aligned
     import pair_wan_runtime_corr as corr
     import pair_wan_runtime_surf as surface
     started = time.monotonic()
     world = Path(cfg['world_paths'][world_id])
-    control = video(world / 'B/render_B_white')
-    reference = Image.open(world / 'B/render_B_color/0001.png').convert('RGB')
+    control, reference = world_inputs(world, 'B')
     with np.load(Path(cfg['maps']) / (world_id + '.npz')) as maps:
         src = torch.from_numpy(maps['B_src']).cuda().long()
         xy = torch.from_numpy(maps['B_xy'].astype(np.float32)).cuda()

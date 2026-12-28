@@ -1,0 +1,12 @@
+--extra-index-url https://download.pytorch.org/whl/cu124
+
+torch==2.6.0+cu124
+torchvision==0.21.0+cu124
+diffsynth @ https://github.com/modelscope/DiffSynth-Studio/archive/974cfa37f27ac55eba3b6d10efa21f876900572d.tar.gz
+
+av
+huggingface_hub>=0.34
+modelscope
+numpy
+opencv-python-headless
+Pillow

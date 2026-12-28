@@ -39,10 +39,10 @@ def main():
         parser.error('this single-clip path is for the aligned release checkpoint')
     weights=expert_files(checkpoint,a.step)
     for expert,files in weights.items():
-        with safe_open(files['mode']['path'],framework='pt',device='cpu') as f:
+        with safe_open(files['mode']['path'],framework='np') as f:
             if f.get_slice('route_mode_embedding').get_shape()!=[2,5120]:
                 raise ValueError('unexpected route embedding: '+expert)
-        with safe_open(files['step']['path'],framework='pt',device='cpu') as f:
+        with safe_open(files['step']['path'],framework='np') as f:
             if len(f.keys())!=320 or any('lora_' not in name for name in f.keys()):
                 raise ValueError('expected 160 LoRA pairs for '+expert)
     control=video(a.white)

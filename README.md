@@ -1,84 +1,85 @@
-# WorldGPT
+<h1 align="center">WorldGPT</h1>
 
-Geometry-Grounded Video Synthesis with Revisit Consistency and Input Fidelity
+<p align="center"><strong>Geometry-Grounded Video Synthesis with Revisit Consistency and Input Fidelity</strong></p>
 
-![Figure 2. Overview of WorldGPT](docs/figure2.png)
+<p align="center">
+  <a href="https://arxiv.org/abs/2612.41293"><img src="https://img.shields.io/badge/arXiv-b31b1b?style=flat-square&amp;logo=arxiv&amp;logoColor=white" alt="Paper on arXiv"></a>
+  <a href="https://huggingface.co/manmanjiangTAT/WorldGPT"><img src="https://img.shields.io/badge/Model-f4be43?style=flat-square&amp;logo=huggingface&amp;logoColor=black" alt="Model weights on Hugging Face"></a>
+  <a href="https://huggingface.co/datasets/manmanjiangTAT/WorldGPT-Dataset"><img src="https://img.shields.io/badge/Dataset-2c6b53?style=flat-square&amp;logo=huggingface&amp;logoColor=white" alt="WorldGPT Dataset on Hugging Face"></a>
+  <a href="https://manmantat.github.io/worldgpt-site/"><img src="https://img.shields.io/badge/Project%20Page-385b84?style=flat-square" alt="Project page and interactive demos"></a>
+</p>
 
-[Paper](https://arxiv.org/abs/2612.41293) · [Dataset](https://huggingface.co/datasets/manmanjiangTAT/WorldGPT-Dataset) · [Model weights](https://huggingface.co/manmanjiangTAT/WorldGPT)
+WorldGPT generates a textured video from a textureless geometry render, an RGB reference image, and a text prompt. Region-aware training helps preserve lettering and hand poses. Geometry-aligned appearance memory carries scene details across camera revisits.
 
-## 1. Create the Conda environment
+<p align="center">
+  <img src="docs/figure2.png" width="900" alt="WorldGPT overview showing geometry-conditioned video synthesis and appearance memory across camera views.">
+</p>
 
-Run from the repository root on Linux with an NVIDIA GPU, the CUDA 12.4 toolkit (`nvcc`), and a C++ compiler. [PyTorch wheels](https://pytorch.org/get-started/previous-versions/) · [nvdiffrast](https://github.com/NVlabs/nvdiffrast/tree/v0.4.0)
+[Quick start](#quick-start) · [Dataset](#dataset) · [Training](#training) · [Evaluation](#evaluation) · [Citation](#citation)
 
-```bash
-conda create -n worldgpt -c conda-forge python=3.11 pip ffmpeg ninja
-conda activate worldgpt
-python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+## Quick start
 
-export WORLDGPT_PYTHON="$CONDA_PREFIX/bin/python"
-export WORLDGPT_DATASET="$PWD/train_dataset"
-export WORLDGPT_TRAIN_ROOT="$PWD/worldgpt_state"
-export WORLDGPT_DIFFSYNTH="$PWD/train/vendor/DiffSynth-Studio"
+### 1. Install dependencies
 
-git clone --filter=blob:none --no-checkout https://github.com/modelscope/DiffSynth-Studio.git "$WORLDGPT_DIFFSYNTH"
-git -C "$WORLDGPT_DIFFSYNTH" checkout --detach 974cfa37f27ac55eba3b6d10efa21f876900572d
-python -m pip install -e "$WORLDGPT_DIFFSYNTH" av numpy pillow opencv-python-headless huggingface_hub setuptools wheel
-python -m pip install --no-build-isolation 'git+https://github.com/NVlabs/nvdiffrast.git@v0.4.0'
-```
-
-## 2. Prepare weights and data
+Run these commands from the repository root on Linux with an NVIDIA GPU. The [requirements file](requirements.txt) installs the CUDA 12.4 builds of PyTorch and torchvision and the pinned DiffSynth-Studio revision.
 
 ```bash
-BASE="$WORLDGPT_DIFFSYNTH/models"
-hf download PAI/Wan2.2-Fun-A14B-Control --include 'high_noise_model/*' 'low_noise_model/*' \
-  --local-dir "$BASE/PAI/Wan2.2-Fun-A14B-Control"
-hf download DiffSynth-Studio/Wan-Series-Converted-Safetensors \
-  models_t5_umt5-xxl-enc-bf16.safetensors Wan2.1_VAE.safetensors \
-  --local-dir "$BASE/DiffSynth-Studio/Wan-Series-Converted-Safetensors"
-hf download Wan-AI/Wan2.1-T2V-1.3B --include 'google/umt5-xxl/*' \
-  --local-dir "$BASE/Wan-AI/Wan2.1-T2V-1.3B"
+conda create -n WorldGPT python=3.11 pip
+conda activate WorldGPT
+pip install -r requirements.txt
 ```
 
-Point `WORLDGPT_DATASET` to a native dataset with the required geometry, cameras, frames, and masks. The public download contains MP4s. For generation inputs and Blender setup, see the [dataset construction guide](dataset_construction/README.md).
+### 2. Download the model weights
 
-## 3. Construct the dataset
+Download the base model and the WorldGPT step-10,000 checkpoint with [one script](download_weights.sh). [Model card](https://huggingface.co/manmanjiangTAT/WorldGPT)
 
 ```bash
-(cd dataset_construction/finger && conda env create -f environment.yml)
-conda run -n egodex python -c 'import sys; print(sys.executable)'
-
-cp -n dataset_construction/common/build_config.json dataset_construction/common/build.local.json
-# Set native_dataset, asset paths, the absolute Blender path, and finger_python.
-"${EDITOR:-vi}" dataset_construction/common/build.local.json
-python -B dataset_construction/build.py all --check
-python -B dataset_construction/build.py all --output "$PWD/result/construction_run" --gpus 0
+bash download_weights.sh
 ```
 
-## 4. Precompute training inputs
+### Optional: Run an example
+
+Use an 81-frame white-model video and an RGB reference image, both at 576 × 320.
 
 ```bash
-precompute/run.sh --gpus 0
-python -B train/reproduce.py check
+bash sampling/run.sh single --checkpoint checkpoints/WorldGPT \
+  --white white.mp4 --reference reference.png --output result/example
 ```
 
-## 5. Train the model
+The generated video is saved to `result/example/video.mp4`.
+
+## Dataset
+
+The public release contains **24,030 samples** in 32 TAR archives. Text and hand samples each have one white-model and textured video pair. Consistency samples have paired renders for two camera routes. [Dataset card and downloads](https://huggingface.co/datasets/manmanjiangTAT/WorldGPT-Dataset) · [Dataset construction guide](dataset_construction/README.md)
+
+| Subset | Train | Evaluation | Total |
+| --- | ---: | ---: | ---: |
+| Text | 4,600 | 510 | 5,110 |
+| Hand motion | 9,000 | 1,000 | 10,000 |
+| Static revisit consistency | 5,682 | 631 | 6,313 |
+| Dynamic revisit consistency | 2,347 | 260 | 2,607 |
+| **Total** | **21,629** | **2,401** | **24,030** |
+
+The Hugging Face archives contain MP4s. To reconstruct the dataset or reproduce training, prepare the native data with geometry, cameras, frames, and masks. Follow the [construction guide](dataset_construction/README.md) for Blender, assets, and configuration.
+
+## Training
+
+Training is optional when using the released checkpoint. To train your own model, prepare the native dataset and precompute the training inputs first. [Training guide](train/README.md)
 
 ```bash
-NAME=heldout_10000_v1
-python -B train/reproduce.py train --run "$NAME"
+python -B train/reproduce.py train --run heldout_10000_v1
 ```
 
-## 6. Sample after both experts reach step 10,000
+## Evaluation
+
+Download the published evaluation split and use the released checkpoint to sample and score the videos. [Download and setup](train/eval/README.md#evaluate-the-public-release) · [Interactive comparisons](https://manmantat.github.io/worldgpt-site/#gallery)
 
 ```bash
-RUN="$WORLDGPT_TRAIN_ROOT/runs/$NAME"
-OUT="$PWD/result/$NAME"
-ARGS=(--model trained --run "$RUN" --step 10000 --output "$OUT" --gpus 0 --protocol video)
-sampling/run.sh batch "${ARGS[@]}"
+WORLDGPT_DATASET="$PWD/eval_data" python -B train/eval/eval.py \
+  --stage all --model trained --protocol video \
+  --run checkpoints/WorldGPT --output result/release_eval
 ```
 
-## 7. Evaluate the sampled videos
+## Citation
 
-```bash
-evaluation/run.sh metrics "${ARGS[@]}"
-```
+Find the citation and BibTeX export on the [arXiv paper page](https://arxiv.org/abs/2612.41293).

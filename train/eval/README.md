@@ -1,25 +1,40 @@
 # Evaluation
 
-The default plan covers 891 world pairs, 510 text clips and 1,000 hand clips. It uses the evaluation IDs in [release.json](../data/release.json). Select a fresh model run trained on the corrected split for held-out reporting.
+The default plan covers 891 world pairs, 510 text clips and 1,000 hand clips. It uses the evaluation IDs in [release.json](../data/release.json).
 
-Run from the repository root after activating your Python environment. Set `WORLDGPT_TRAIN_ROOT` and `WORLDGPT_DATASET` if you store runs or data elsewhere.
+## Evaluate the public release
 
-```bash
-PY="${WORLDGPT_PYTHON:-python3}"
-RUN="${WORLDGPT_TRAIN_ROOT:-$PWD/worldgpt_state}/runs/release_10000"
-"$PY" train/eval/eval.py --model trained --run "$RUN" --stage plan
-```
-
-For a small smoke test on an allocated GPU, select a clip and use the same arguments for both stages.
+Complete the [quick start](../../README.md#quick-start) to install dependencies and download the checkpoint. Download the five evaluation archives (13.86 GB) and unpack the paired MP4s into a separate directory. [WorldGPT-Dataset](https://huggingface.co/datasets/manmanjiangTAT/WorldGPT-Dataset)
 
 ```bash
-ARGS=(--model trained --run "$RUN" --datasets text --clips text_0001_0010 --output "$RUN/text_smoke")
-"$PY" train/eval/eval.py "${ARGS[@]}" --stage sample --gpus 0
-"$PY" train/eval/eval.py "${ARGS[@]}" --stage metrics --gpus 0
+hf download manmanjiangTAT/WorldGPT-Dataset --repo-type dataset \
+  --include "*/eval/part-*.tar" --local-dir WorldGPT-Dataset
+
+export WORLDGPT_DATASET="$PWD/eval_data"
+for subset in consistency/static consistency/dynamic text finger; do
+  case "$subset" in
+    text) destination=sample_576 ;;
+    finger) destination=finger/sample ;;
+    *) destination="$subset" ;;
+  esac
+  mkdir -p "$WORLDGPT_DATASET/$destination/eval"
+  for shard in WorldGPT-Dataset/"$subset"/eval/part-*.tar; do
+    tar -xf "$shard" -C "$WORLDGPT_DATASET/$destination/eval"
+  done
+done
 ```
 
-For all examples, omit the subset arguments and choose a new output directory. Use `--model both` to sample the original and trained models. The default self mode and video protocol score decoded RGB frames and write per-sample MAE, MSE and pooled PSNR in `video_metrics.json`. A zero MSE yields a null PSNR.
+Sample and score the released checkpoint using the video protocol.
 
-The optional geometry protocol needs geoflow, correspondence and visibility arrays. Cross-view sampling and some memory experiments also need pixel maps. The MP4 archives do not include those inputs. The video scores measure a different quantity from correspondence-based metrics. Label the protocol with every result.
+```bash
+python -B train/eval/eval.py --stage all --model trained --protocol video \
+  --run checkpoints/WorldGPT --output result/release_eval
+```
+
+Use `--datasets text --clips text_0001_0010` with a separate output directory for a one-clip run. Set `--model both` to include the original Wan control model, or point `--run` at your own trained checkpoint. The video protocol scores decoded RGB frames and writes MAE, MSE and pooled PSNR to `video_metrics.json`. A zero MSE yields a null PSNR.
+
+## Geometry and cross-route evaluation
+
+The geometry protocol requires native renders plus geoflow, correspondence and visibility arrays. Cross-view sampling and some memory experiments also need pixel maps. Use the prepared native evaluation data for these protocols. The video scores measure a different quantity from correspondence-based metrics. Label the protocol with every result.
 
 The optional finger VAE worker uses the VAE under `$WORLDGPT_DIFFSYNTH/models/`. Use `--baseline` to override the default `result/wan_original/finger_eval_1000/{id}.mp4` template.
