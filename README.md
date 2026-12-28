@@ -19,7 +19,7 @@ WorldGPT generates a textured video from a textureless geometry render, an RGB r
 
 ## Quick start
 
-### 1. Install dependencies
+### Install dependencies
 
 Run these commands from the repository root on Linux with an NVIDIA GPU. The [requirements file](requirements.txt) installs the CUDA 12.4 builds of PyTorch and torchvision and the pinned DiffSynth-Studio revision.
 
@@ -29,7 +29,7 @@ conda activate WorldGPT
 pip install -r requirements.txt
 ```
 
-### 2. Download the model weights
+### Download the model weights
 
 Download the base model and the WorldGPT step-10,000 checkpoint with [one script](download_weights.sh). [Model card](https://huggingface.co/manmanjiangTAT/WorldGPT)
 
@@ -64,20 +64,37 @@ The Hugging Face archives contain MP4s. To reconstruct the dataset or reproduce 
 
 ## Training
 
-Training is optional when using the released checkpoint. To train your own model, prepare the native dataset and precompute the training inputs first. [Training guide](train/README.md)
+Training is optional when using the released checkpoint.
+
+<details>
+<summary>Train a new checkpoint</summary>
+
+Prepare the native dataset in `train_dataset/` or set `WORLDGPT_DATASET` to its location. Configure Blender 5.2.1 in `dataset_construction/common/build.local.json`. Precomputation requires the CUDA 12.4 toolkit and a C++ compiler. The training recipe uses six GPUs.
 
 ```bash
+export WORLDGPT_DIFFSYNTH="${WORLDGPT_DIFFSYNTH:-$PWD/train/vendor/DiffSynth-Studio}"
+DIFFSYNTH_REV=974cfa37f27ac55eba3b6d10efa21f876900572d
+git init "$WORLDGPT_DIFFSYNTH"
+git -C "$WORLDGPT_DIFFSYNTH" fetch --depth 1 https://github.com/modelscope/DiffSynth-Studio.git "$DIFFSYNTH_REV"
+git -C "$WORLDGPT_DIFFSYNTH" checkout --detach "$DIFFSYNTH_REV"
+
+pip install setuptools wheel ninja
+pip install --no-build-isolation "git+https://github.com/NVlabs/nvdiffrast.git@v0.4.0"
+python -B train/reproduce.py precompute --gpus 0
+python -B train/reproduce.py check
 python -B train/reproduce.py train --run heldout_10000_v1
 ```
 
+</details>
+
 ## Evaluation
 
-Download the published evaluation split and use the released checkpoint to sample and score the videos. [Download and setup](train/eval/README.md#evaluate-the-public-release) · [Interactive comparisons](https://manmantat.github.io/worldgpt-site/#gallery)
+Download the published evaluation split (13.86 GB), then sample and score the videos with the released checkpoint.
 
 ```bash
-WORLDGPT_DATASET="$PWD/eval_data" python -B train/eval/eval.py \
-  --stage all --model trained --protocol video \
-  --run checkpoints/WorldGPT --output result/release_eval
+bash evaluation/run.sh download
+WORLDGPT_DATASET="$PWD/eval_data" bash evaluation/run.sh all \
+  --model trained --run checkpoints/WorldGPT --output result/release_eval
 ```
 
 ## Citation
